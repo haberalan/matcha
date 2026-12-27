@@ -73,6 +73,17 @@
       "composables": ["useForwardedAttrs"]
     },
     {
+      "name": "Carousel",
+      "related-components": ["IconButton"],
+      "packages": [],
+      "composables": [
+        "useConfig",
+        "useForwardedAttrs",
+        "useLocale",
+        "useMessages"
+      ]
+    },
+    {
       "name": "Chart",
       "related-components": [],
       "packages": [],
@@ -426,10 +437,22 @@
       "composables": ["useCalendar", "useForwardedAttrs", "useMessages"]
     },
     {
+      "name": "Resizable",
+      "related-components": ["Icon"],
+      "packages": [],
+      "composables": ["useForwardedAttrs", "useLocale", "useMessages"]
+    },
+    {
       "name": "Scale",
       "related-components": [],
       "packages": ["motion-v"],
       "composables": ["useConfig", "useForwardedAttrs"]
+    },
+    {
+      "name": "ScrollArea",
+      "related-components": [],
+      "packages": [],
+      "composables": ["useForwardedAttrs", "useLocale"]
     },
     {
       "name": "SegmentedControl",
@@ -469,6 +492,25 @@
         "useDialog",
         "useForwardedAttrs",
         "useGpuAcceleration",
+        "useMessages"
+      ]
+    },
+    {
+      "name": "Sidebar",
+      "related-components": [
+        "Collapsible",
+        "Icon",
+        "IconButton",
+        "Link",
+        "ScrollArea",
+        "Sheet",
+        "Tooltip"
+      ],
+      "packages": [],
+      "composables": [
+        "useConfig",
+        "useForwardedAttrs",
+        "useLocale",
         "useMessages"
       ]
     },
