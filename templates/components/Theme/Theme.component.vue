@@ -27,6 +27,8 @@
       maxAge: ONE_YEAR_IN_SECONDS,
       sameSite: "lax",
       path: "/",
+      decode: (value) => value,
+      encode: (value) => value ?? "",
     },
   );
 

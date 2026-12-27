@@ -38,7 +38,7 @@
         :exit="{ opacity: 0, height: 0, overflow: 'hidden' }"
         :transition="{ duration: reduceMotion ? 0 : 0.15 }"
         :class="accordionPanelStyles({ settled: isSettled })"
-        @animation-complete="isSettled = isOpen"
+        @animation-complete="settle"
       >
         <slot />
       </motion.div>
@@ -94,6 +94,16 @@
   watch(isOpen, () => {
     isSettled.value = false;
   });
+
+  const settle = (target: unknown) => {
+    const isOpenTarget =
+      typeof target === "object" &&
+      target !== null &&
+      "height" in target &&
+      target.height === "auto";
+
+    isSettled.value = isOpen.value && isOpenTarget;
+  };
 
   const isDisabled = computed(() => accordion.disabled.value || props.disabled);
 

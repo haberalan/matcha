@@ -165,22 +165,14 @@
   const getTriggerId = (index: number) => `${baseId}-trigger-${index}`;
   const getPanelId = (index: number) => `${baseId}-panel-${index}`;
 
-  const selectedValue = ref<MtTabsValue | undefined>(
-    model.value ?? props.defaultValue,
-  );
-
-  watch(model, (value) => {
-    selectedValue.value = value;
-  });
-
   const current = computed<MtTabsValue | undefined>(() => {
-    const isKnownTab = props.tabs.some(
-      (tab) => tab.value === selectedValue.value,
-    );
+    const enabledTabs = props.tabs.filter((tab) => !tab.disabled);
+    const selectedTab =
+      props.tabs.find((tab) => tab.value === model.value) ??
+      enabledTabs.find((tab) => tab.value === props.defaultValue) ??
+      enabledTabs[0];
 
-    if (isKnownTab) return selectedValue.value;
-
-    return props.tabs.find((tab) => !tab.disabled)?.value;
+    return selectedTab?.value;
   });
 
   const currentIndex = computed(() =>
@@ -190,9 +182,8 @@
   const currentTab = computed(() => props.tabs[currentIndex.value]);
 
   const select = (tab: MtTabsItem) => {
-    if (tab.disabled) return;
+    if (tab.disabled || tab.value === current.value) return;
 
-    selectedValue.value = tab.value;
     model.value = tab.value;
   };
 

@@ -29,7 +29,7 @@
         :animate="{ height: 'auto', opacity: 1 }"
         :exit="{ height: 0, opacity: 0, overflow: 'hidden' }"
         :transition="transition"
-        @animation-complete="isSettled = isOpen"
+        @animation-complete="settle"
       >
         <slot :open="isOpen" />
       </motion.div>
@@ -57,13 +57,13 @@
 
   defineSlots<MtCollapsibleSlots>();
 
-  const open = defineModel<boolean>("open", { default: false });
+  const open = defineModel<boolean | undefined>("open", {
+    default: undefined,
+  });
 
   defineOptions({
     inheritAttrs: false,
   });
-
-  if (props.defaultOpen) open.value = true;
 
   const { rootClass, rootStyle, attrs } = useForwardedAttrs();
 
@@ -71,13 +71,23 @@
 
   const contentId = useId();
 
-  const isOpen = computed(() => open.value);
+  const isOpen = computed(() => open.value ?? props.defaultOpen);
 
   const isSettled = ref(isOpen.value);
 
   watch(isOpen, () => {
     isSettled.value = false;
   });
+
+  const settle = (target: unknown) => {
+    const isOpenTarget =
+      typeof target === "object" &&
+      target !== null &&
+      "height" in target &&
+      target.height === "auto";
+
+    isSettled.value = isOpen.value && isOpenTarget;
+  };
 
   const transition = computed(() => ({
     duration: shouldReduceMotion.value ? 0 : 0.2,
@@ -87,7 +97,7 @@
   const toggle = () => {
     if (props.disabled) return;
 
-    open.value = !open.value;
+    open.value = !isOpen.value;
   };
 
   const triggerProps = computed<MtCollapsibleTriggerProps>(() => ({

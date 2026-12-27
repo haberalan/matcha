@@ -123,6 +123,7 @@
     useLocale,
     useMessages,
     useRovingFocus,
+    useShouldReduceMotion,
   } from "~/composables";
   import { MtIcon } from "../Icon";
   import { MtSeparator } from "../Separator";
@@ -299,7 +300,9 @@
     activeItemSelector: "[aria-current='step']",
   });
 
-  const scrollToCurrent = (behavior?: ScrollBehavior) => {
+  const reduceMotion = useShouldReduceMotion();
+
+  const scrollToCurrent = (behavior: ScrollBehavior) => {
     const list = listRef.value;
     const item = list?.querySelector("[aria-current='step']");
 
@@ -319,7 +322,11 @@
 
   onMounted(() => scrollToCurrent("instant"));
 
-  watch(currentStep, () => scrollToCurrent(), { flush: "post" });
+  watch(
+    currentStep,
+    () => scrollToCurrent(reduceMotion.value ? "instant" : "smooth"),
+    { flush: "post" },
+  );
 
   defineExpose({ next, prev, goTo });
 </script>

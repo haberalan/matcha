@@ -12,7 +12,7 @@
     <ul :class="tableOfContentsListStyles()">
       <li v-for="(item, index) in items" :key="item.id || index">
         <a
-          :href="`#${item.id}`"
+          :href="getHash(item.id)"
           :aria-current="item.id === activeId ? 'location' : undefined"
           :data-state="item.id === activeId ? 'active' : 'inactive'"
           :class="
@@ -48,6 +48,13 @@
     MtTableOfContentsLink,
     MtTableOfContentsProps,
   } from "./TableOfContents.types";
+
+  const USER_SCROLL_EVENTS = [
+    "wheel",
+    "touchmove",
+    "pointerdown",
+    "keydown",
+  ] as const;
 
   type Depth = "0" | "1" | "2" | "3" | "4";
 
@@ -89,6 +96,8 @@
 
   const getDepth = (level: MtTableOfContentsLevel) =>
     String(level - minLevel.value) as Depth;
+
+  const getHash = (id: string) => `#${encodeURIComponent(id)}`;
 
   const decodeHash = (hash: string) => {
     try {
@@ -150,12 +159,13 @@
 
     headings.forEach(ensureId);
 
-    const labelsChanged = headings.some(
+    const linksChanged = headings.some(
       (heading, index) =>
+        scannedLinks.value[index]?.id !== heading.id ||
         scannedLinks.value[index]?.label !== getLabel(heading),
     );
 
-    if (isSameList(headings, targets.value) && !labelsChanged) return;
+    if (isSameList(headings, targets.value) && !linksChanged) return;
 
     targets.value = headings;
     scannedLinks.value = headings.map((heading) => ({
@@ -183,16 +193,24 @@
     if (!container || props.links) return;
 
     mutationObserver = new MutationObserver(scheduleRefresh);
-    mutationObserver.observe(container, { childList: true, subtree: true });
+    mutationObserver.observe(container, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributeFilter: ["id", "data-toc", "data-toc-ignore"],
+    });
   };
 
   let holdTimer: ReturnType<typeof setTimeout> | undefined;
 
+  const releaseActive = () => {
+    clearTimeout(holdTimer);
+    holdTimer = undefined;
+  };
+
   const holdActive = () => {
     clearTimeout(holdTimer);
-    holdTimer = setTimeout(() => {
-      holdTimer = undefined;
-    }, 150);
+    holdTimer = setTimeout(releaseActive, 150);
   };
 
   const isAtPageBottom = () =>
@@ -229,6 +247,10 @@
   watch(
     [targets, () => props.offset],
     ([elements, offset = 0], _previous, onCleanup) => {
+      if (!elements.some((element) => element.id === activeId.value)) {
+        activeId.value = undefined;
+      }
+
       if (!elements.length) return;
 
       const visible = new Set<Element>();
@@ -263,10 +285,16 @@
 
       elements.forEach((element) => observer.observe(element));
       window.addEventListener("scroll", handleScroll, { passive: true });
+      USER_SCROLL_EVENTS.forEach((name) =>
+        window.addEventListener(name, releaseActive, { passive: true }),
+      );
 
       onCleanup(() => {
         observer.disconnect();
         window.removeEventListener("scroll", handleScroll);
+        USER_SCROLL_EVENTS.forEach((name) =>
+          window.removeEventListener(name, releaseActive),
+        );
         cancelAnimationFrame(scrollFrame);
       });
     },
@@ -291,7 +319,7 @@
     holdActive();
     scrollToTarget(target, reduceMotion.value ? "auto" : "smooth");
 
-    history.replaceState(history.state, "", `#${id}`);
+    history.replaceState(history.state, "", getHash(id));
 
     if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
 
@@ -354,7 +382,7 @@
     removePageFinishHook();
     mutationObserver?.disconnect();
     cancelAnimationFrame(refreshFrame);
-    clearTimeout(holdTimer);
+    releaseActive();
   });
 
   defineExpose({ refresh });

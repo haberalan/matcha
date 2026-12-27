@@ -39,16 +39,22 @@
 
   const rootRef = ref<HTMLElement>();
 
-  const currentValue = ref<MtAccordionValue>(
-    model.value ?? props.defaultValue,
+  const usesDefault = ref(model.value === undefined);
+
+  const currentValue = computed<MtAccordionValue>(() =>
+    usesDefault.value ? props.defaultValue : model.value,
   );
 
-  watch(model, (value) => {
-    currentValue.value = value;
-  });
+  watch(
+    model,
+    () => {
+      usesDefault.value = false;
+    },
+    { flush: "sync" },
+  );
 
   const setValue = (value: MtAccordionValue) => {
-    currentValue.value = value;
+    usesDefault.value = false;
     model.value = value;
   };
 

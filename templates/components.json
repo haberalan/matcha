@@ -380,6 +380,7 @@
       "related-components": ["Icon", "Separator"],
       "packages": [],
       "composables": [
+        "useConfig",
         "useForwardedAttrs",
         "useLocale",
         "useMessages",

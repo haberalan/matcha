@@ -15,7 +15,7 @@ export function createThemeScript(
 
     for (var i = 0; i < cookies.length; i++) {
       if (cookies[i].indexOf(cookieName) === 0) {
-        var stored = decodeURIComponent(cookies[i].slice(cookieName.length));
+        var stored = cookies[i].slice(cookieName.length);
 
         if (stored === "light" || stored === "dark" || stored === "system") {
           preference = stored;

@@ -10,7 +10,7 @@ export const stepperStyles = styles("flex", {
 export const stepperListStyles = styles("flex", {
   orientation: {
     horizontal:
-      "@container -m-1 flex-row items-start gap-2 overflow-x-auto scroll-smooth p-1 [scrollbar-width:none] motion-reduce:scroll-auto [&::-webkit-scrollbar]:hidden",
+      "@container -m-1 flex-row items-start gap-2 overflow-x-auto p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
     vertical: "max-w-full shrink-0 flex-col",
   },
 });
