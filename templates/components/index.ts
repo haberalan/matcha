@@ -18,6 +18,7 @@ export * from "./Command";
 export * from "./ConfigProvider";
 export * from "./DatePicker";
 export * from "./DateRangePicker";
+export * from "./Drawer";
 export * from "./Empty";
 export * from "./Field";
 export * from "./FileUpload";

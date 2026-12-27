@@ -154,6 +154,18 @@
       ]
     },
     {
+      "name": "Drawer",
+      "related-components": ["Icon", "Modal"],
+      "packages": ["motion-v"],
+      "composables": [
+        "useConfig",
+        "useDialog",
+        "useForwardedAttrs",
+        "useGpuAcceleration",
+        "useMessages"
+      ]
+    },
+    {
       "name": "Empty",
       "related-components": ["Icon"],
       "packages": [],
