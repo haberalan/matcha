@@ -11,6 +11,7 @@ export * from "./useGpuAcceleration";
 export * from "./useInputValidation";
 export * from "./useListbox";
 export * from "./useLocale";
+export * from "./useMenu";
 export * from "./useMessages";
 export * from "./useNestedOverlays";
 export * from "./useNumberFormat";

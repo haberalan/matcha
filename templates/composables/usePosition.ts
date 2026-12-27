@@ -285,6 +285,7 @@ export function usePosition({
     isTop,
     isPositioned,
     refElement,
+    updatePosition,
     handleOpen,
     handleLeave,
   };
