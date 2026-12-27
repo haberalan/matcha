@@ -432,6 +432,12 @@
       "composables": ["useConfig", "useForwardedAttrs"]
     },
     {
+      "name": "ScrollArea",
+      "related-components": [],
+      "packages": [],
+      "composables": ["useForwardedAttrs", "useLocale"]
+    },
+    {
       "name": "SegmentedControl",
       "related-components": ["Icon", "ToggleGroup"],
       "packages": ["motion-v"],
@@ -469,6 +475,25 @@
         "useDialog",
         "useForwardedAttrs",
         "useGpuAcceleration",
+        "useMessages"
+      ]
+    },
+    {
+      "name": "Sidebar",
+      "related-components": [
+        "Collapsible",
+        "Icon",
+        "IconButton",
+        "Link",
+        "ScrollArea",
+        "Sheet",
+        "Tooltip"
+      ],
+      "packages": [],
+      "composables": [
+        "useConfig",
+        "useForwardedAttrs",
+        "useLocale",
         "useMessages"
       ]
     },
