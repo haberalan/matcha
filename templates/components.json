@@ -73,6 +73,17 @@
       "composables": ["useForwardedAttrs"]
     },
     {
+      "name": "Carousel",
+      "related-components": ["IconButton"],
+      "packages": [],
+      "composables": [
+        "useConfig",
+        "useForwardedAttrs",
+        "useLocale",
+        "useMessages"
+      ]
+    },
+    {
       "name": "Chart",
       "related-components": [],
       "packages": [],
