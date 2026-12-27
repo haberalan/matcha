@@ -410,7 +410,7 @@
       "name": "TableOfContents",
       "related-components": [],
       "packages": [],
-      "composables": []
+      "composables": ["useConfig", "useForwardedAttrs", "useMessages"]
     },
     {
       "name": "Tabs",
