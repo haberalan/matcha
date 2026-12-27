@@ -14,6 +14,7 @@ export * from "./useLocale";
 export * from "./useMenu";
 export * from "./useMessages";
 export * from "./useNestedOverlays";
+export * from "./useNotificationQueue";
 export * from "./useNumberFormat";
 export * from "./useOverlayLayer";
 export * from "./usePosition";

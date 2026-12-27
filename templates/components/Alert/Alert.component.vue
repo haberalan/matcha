@@ -1,124 +1,116 @@
 <template>
-  <teleport to="body">
-    <div
-      class="pointer-events-none fixed bottom-0 right-0 z-10 w-full max-w-[520px] min-h-screen md:pb-8 md:pr-8 flex flex-col justify-end"
-    >
-      <ul
-        class="flex h-full max-w-[100vw] flex-col justify-end gap-4 px-2 py-4 md:p-0"
-        aria-live="polite"
+  <client-only>
+    <teleport to="body">
+      <section
+        v-bind="attrs"
+        :aria-label="t.region"
+        data-matcha-overlay
+        :class="alertRegionStyles(rootClass)"
+        :style="[rootStyle, { zIndex: NOTIFICATION_Z }]"
       >
-        <animate-presence :initial="false" mode="popLayout">
-          <motion.li
-            v-for="alert in alerts"
-            :key="alert.id"
-            layout
-            class="pointer-events-auto"
-            :initial="{ opacity: 0, y: 50, scale: 0.5 }"
-            :animate="{ opacity: 1, y: 0, scale: 1 }"
-            :exit="{ opacity: 0, scale: 0.5, transition: { duration: 0.2 } }"
-            role="alert"
+        <ol :class="alertListStyles()" v-bind="listeners">
+          <animate-presence
+            :initial="false"
+            mode="popLayout"
+            @exit-complete="onExitComplete"
           >
-            <mt-alert-item
-              v-bind="alert"
+            <motion.li
+              v-for="alert in items"
               :key="alert.id"
-              @close-alert="close(alert.id)"
-              @pause-timer="pauseTimer(alert.id)"
-              @resume-timer="resumeTimer(alert.id)"
-            />
-          </motion.li>
-        </animate-presence>
-      </ul>
-    </div>
-  </teleport>
+              layout
+              class="pointer-events-auto"
+              :initial="{ opacity: 0, y: 50, scale: 0.5 }"
+              :animate="{ opacity: 1, y: 0, scale: 1 }"
+              :exit="exit"
+              :transition="transition"
+            >
+              <mt-alert-item
+                v-bind="alert"
+                :default-duration="props.duration"
+                :paused="isPaused"
+                :dismiss-label="t.dismiss"
+                @close="close(alert.id)"
+              />
+            </motion.li>
+          </animate-presence>
+        </ol>
+        <div class="sr-only" role="status">
+          <p v-for="entry in politeAnnouncements" :key="entry.id">
+            {{ entry.text }}
+          </p>
+        </div>
+        <div class="sr-only" role="alert">
+          <p v-for="entry in urgentAnnouncements" :key="entry.id">
+            {{ entry.text }}
+          </p>
+        </div>
+      </section>
+    </teleport>
+  </client-only>
   <slot />
 </template>
 
 <script setup lang="ts">
-  import { motion, AnimatePresence } from "motion-v";
+  import { AnimatePresence, motion } from "motion-v";
+  import {
+    NOTIFICATION_Z,
+    useForwardedAttrs,
+    useMessages,
+    useNotificationRegion,
+    useShouldReduceMotion,
+  } from "~/composables";
   import MtAlertItem from "./AlertItem.component.vue";
-  import type { MtAlertItemProps, MtAlertProps } from "./Alert.types";
-  import { v4 as uuidv4 } from "uuid";
+  import { ALERT_DURATION, getAlertQueue } from "./composables";
+  import { ALERT_MESSAGES } from "./Alert.messages";
+  import type { MtAlertEntry, MtAlertProps, MtAlertSlots } from "./Alert.types";
+  import { alertListStyles, alertRegionStyles } from "./Alert.styles";
 
-  defineProps<MtAlertProps>();
+  const props = withDefaults(defineProps<MtAlertProps>(), {
+    duration: ALERT_DURATION,
+  });
 
-  const alerts = ref<MtAlertItemProps[]>([]);
+  defineSlots<MtAlertSlots>();
 
-  const ALERT_DURATION = 8000;
+  defineOptions({
+    inheritAttrs: false,
+  });
 
-  interface AlertTimeout {
-    id: string;
-    timeout: ReturnType<typeof setTimeout> | null;
-    remaining: number;
-    startedAt: number;
-  }
+  const { rootClass, rootStyle, attrs } = useForwardedAttrs();
 
-  const timeouts = reactive<AlertTimeout[]>([]);
+  const t = useMessages("alert", ALERT_MESSAGES, () => ({
+    region: props.label,
+    dismiss: props.dismissLabel,
+  }));
 
-  const startTimeout = (entry: AlertTimeout) => {
-    entry.startedAt = Date.now();
-    entry.timeout = setTimeout(() => {
-      alerts.value = alerts.value.filter((a) => a.id !== entry.id);
-      const index = timeouts.findIndex((t) => t.id === entry.id);
-      if (index !== -1) timeouts.splice(index, 1);
-    }, entry.remaining);
-  };
+  const queue = getAlertQueue();
 
-  const push = (alert: Omit<MtAlertItemProps, "id">) => {
-    const id = uuidv4();
+  const {
+    items,
+    isPaused,
+    politeAnnouncements,
+    urgentAnnouncements,
+    listeners,
+    onExitComplete,
+  } = useNotificationRegion<MtAlertEntry>({
+    queue,
+    duration: () => props.duration,
+    isUrgent: (alert) => alert.variant === "error",
+    describe: (alert) =>
+      [alert.title, alert.description].filter(Boolean).join(". "),
+  });
 
-    alerts.value = [
-      ...alerts.value,
-      {
-        ...alert,
-        id,
-      },
-    ];
+  const shouldReduceMotion = useShouldReduceMotion();
 
-    const entry: AlertTimeout = {
-      id,
-      timeout: null,
-      remaining: ALERT_DURATION,
-      startedAt: Date.now(),
-    };
+  const transition = computed(() =>
+    shouldReduceMotion.value ? { duration: 0 } : undefined,
+  );
 
-    timeouts.push(entry);
-    startTimeout(entry);
-  };
+  const exit = computed(() => ({
+    opacity: 0,
+    scale: 0.5,
+    pointerEvents: "none" as const,
+    transition: { duration: shouldReduceMotion.value ? 0 : 0.2 },
+  }));
 
-  const close = (id: string) => {
-    alerts.value = alerts.value.filter((alert) => {
-      if (alert.id === id) {
-        const index = timeouts.findIndex((t) => t.id === id);
-        if (index !== -1) {
-          const timeout = timeouts[index];
-          if (timeout.timeout) clearTimeout(timeout.timeout);
-          timeouts.splice(index, 1);
-        }
-        return false;
-      }
-      return true;
-    });
-  };
-
-  const pauseTimer = (id: string) => {
-    const entry = timeouts.find((t) => t.id === id);
-    if (!entry || !entry.timeout) return;
-
-    clearTimeout(entry.timeout);
-    entry.timeout = null;
-    entry.remaining = Math.max(
-      entry.remaining - (Date.now() - entry.startedAt),
-      0,
-    );
-  };
-
-  const resumeTimer = (id: string) => {
-    const entry = timeouts.find((t) => t.id === id);
-    if (!entry || entry.timeout) return;
-
-    startTimeout(entry);
-  };
-
-  provide("push-alert", push);
-  provide("close-alert", close);
+  const close = (id: string) => queue?.close(id);
 </script>

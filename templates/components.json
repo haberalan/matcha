@@ -8,9 +8,15 @@
     },
     {
       "name": "Alert",
-      "related-components": ["Button", "Icon", "IconButton", "Card"],
-      "packages": ["motion-v", "uuid"],
-      "composables": []
+      "related-components": ["Button", "Icon"],
+      "packages": ["motion-v"],
+      "composables": [
+        "useConfig",
+        "useForwardedAttrs",
+        "useMessages",
+        "useNotificationQueue",
+        "useOverlayLayer"
+      ]
     },
     {
       "name": "AlertDialog",
@@ -548,9 +554,15 @@
     },
     {
       "name": "Toast",
-      "related-components": ["Card"],
-      "packages": ["uuid", "motion-v"],
-      "composables": []
+      "related-components": ["Icon"],
+      "packages": ["motion-v"],
+      "composables": [
+        "useConfig",
+        "useForwardedAttrs",
+        "useMessages",
+        "useNotificationQueue",
+        "useOverlayLayer"
+      ]
     },
     {
       "name": "Toggle",
