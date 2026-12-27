@@ -1,4 +1,15 @@
 import MtModal from "./Modal.component.vue";
-import { type MtModalProps } from "./Modal.types";
+import type {
+  MtModalEmits,
+  MtModalProps,
+  MtModalSlotProps,
+  MtModalSlots,
+} from "./Modal.types";
 
-export { MtModal, type MtModalProps };
+export {
+  MtModal,
+  type MtModalEmits,
+  type MtModalProps,
+  type MtModalSlotProps,
+  type MtModalSlots,
+};

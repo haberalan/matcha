@@ -13,6 +13,12 @@
       "composables": []
     },
     {
+      "name": "AlertDialog",
+      "related-components": ["Button", "Modal"],
+      "packages": [],
+      "composables": ["useMessages"]
+    },
+    {
       "name": "AspectRatio",
       "related-components": [],
       "packages": [],
@@ -101,9 +107,14 @@
     },
     {
       "name": "Command",
-      "related-components": ["Modal", "Card", "Link", "Icon", "Separator"],
+      "related-components": ["Icon", "Kbd", "Link", "Modal"],
       "packages": [],
-      "composables": []
+      "composables": [
+        "useFilter",
+        "useForwardedAttrs",
+        "useListbox",
+        "useMessages"
+      ]
     },
     {
       "name": "ConfigProvider",
@@ -140,6 +151,18 @@
         "useMessages",
         "usePosition",
         "useTimeSegments"
+      ]
+    },
+    {
+      "name": "Drawer",
+      "related-components": ["Icon", "Modal"],
+      "packages": ["motion-v"],
+      "composables": [
+        "useConfig",
+        "useDialog",
+        "useForwardedAttrs",
+        "useGpuAcceleration",
+        "useMessages"
       ]
     },
     {
@@ -245,9 +268,15 @@
     },
     {
       "name": "Modal",
-      "related-components": [],
+      "related-components": ["Icon"],
       "packages": ["motion-v"],
-      "composables": ["useOverlayLayer", "useGpuAcceleration"]
+      "composables": [
+        "useConfig",
+        "useDialog",
+        "useForwardedAttrs",
+        "useGpuAcceleration",
+        "useMessages"
+      ]
     },
     {
       "name": "NativeSelect",
@@ -326,7 +355,7 @@
       "name": "Scale",
       "related-components": [],
       "packages": ["motion-v"],
-      "composables": []
+      "composables": ["useConfig", "useForwardedAttrs"]
     },
     {
       "name": "SegmentedControl",
@@ -359,9 +388,15 @@
     },
     {
       "name": "Sheet",
-      "related-components": ["Scale"],
+      "related-components": ["Icon", "Modal", "Scale"],
       "packages": ["motion-v"],
-      "composables": ["useOverlayLayer", "useGpuAcceleration"]
+      "composables": [
+        "useConfig",
+        "useDialog",
+        "useForwardedAttrs",
+        "useGpuAcceleration",
+        "useMessages"
+      ]
     },
     {
       "name": "Skeleton",

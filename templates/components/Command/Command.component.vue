@@ -1,100 +1,109 @@
 <template>
-  <mt-modal v-model="open" :persistent="props.persistent">
-    <mt-card :class="commandStyles($attrs.class as string)">
-      <div class="flex items-center gap-2 p-3">
-        <label :for="id">
-          <mt-icon
-            name="search"
-            class="size-5 cursor-pointer text-gray-400 transition-all duration-150 ease-in-out hover:text-black dark:text-gray-700 dark:hover:text-gray-500"
-          />
-        </label>
-        <input
-          :id
-          :placeholder
-          class="w-full bg-transparent text-sm placeholder:text-gray-400 focus-visible:outline-none dark:placeholder:text-gray-700"
-          type="text"
-          v-model="input"
-        />
-        <mt-icon
-          name="close"
-          class="size-4 cursor-pointer text-gray-400 transition-all duration-150 ease-in-out hover:text-black dark:text-gray-700 dark:hover:text-gray-500"
-          @click="handleClose"
-        />
-      </div>
-      <mt-separator variant="horizontal" />
-      <div class="scrollbar max-h-80 overflow-y-auto">
-        <template v-for="option in filteredOptions" :key="option.label">
-          <template v-if="option.items.length > 0">
-            <ul class="flex flex-col gap-2 p-2">
-              <div class="font-500 text-xs text-gray-500 dark:text-gray-600">
-                {{ option.label }}
-              </div>
-              <li
-                v-for="item in option.items"
-                :key="item.label"
-                @click="handleClose"
-                class="rounded-1 text-sm transition-all duration-100 ease-in-out hover:bg-gray-200 dark:hover:bg-gray-900"
-              >
-                <mt-link
-                  v-bind="item.link"
-                  class="rounded-1 flex items-center gap-2 p-1"
-                >
-                  <mt-icon :name="item.icon" class="size-4" />
-                  <span>{{ item.label }}</span>
-                </mt-link>
-              </li>
-            </ul>
-            <mt-separator variant="horizontal" class="last-of-type:hidden" />
-          </template>
-        </template>
-        <p
-          v-if="isEmpty"
-          class="py-4 text-center text-gray-400 dark:text-gray-700"
-        >
-          {{ emptyText }}
-        </p>
-      </div>
-    </mt-card>
+  <command-panel
+    v-if="props.inline"
+    ref="panel"
+    v-model:search="search"
+    v-bind="{ ...attrs, ...panelProps }"
+    :class="commandInlineStyles(rootClass)"
+    :style="rootStyle"
+    @select="onSelect"
+  >
+    <template v-if="slots.item" #item="itemProps">
+      <slot name="item" v-bind="itemProps" />
+    </template>
+    <template v-if="slots.empty" #empty="emptyProps">
+      <slot name="empty" v-bind="emptyProps" />
+    </template>
+    <template v-if="slots.footer" #footer>
+      <slot name="footer" />
+    </template>
+  </command-panel>
+  <mt-modal
+    v-else
+    v-model:open="open"
+    v-bind="attrs"
+    :persistent="props.persistent"
+    :aria-label="t.label"
+    :class="commandDialogStyles(rootClass)"
+    :style="rootStyle"
+  >
+    <command-panel
+      ref="panel"
+      v-model:search="search"
+      v-bind="panelProps"
+      closable
+      @select="onSelect"
+      @close="open = false"
+    >
+      <template v-if="slots.item" #item="itemProps">
+        <slot name="item" v-bind="itemProps" />
+      </template>
+      <template v-if="slots.empty" #empty="emptyProps">
+        <slot name="empty" v-bind="emptyProps" />
+      </template>
+      <template v-if="slots.footer" #footer>
+        <slot name="footer" />
+      </template>
+    </command-panel>
   </mt-modal>
 </template>
 
 <script setup lang="ts">
+  import { useForwardedAttrs, useMessages } from "~/composables";
   import { MtModal } from "../Modal";
-  import { MtCard } from "../Card";
-  import { MtLink } from "../Link";
-  import { MtIcon } from "../Icon";
-  import { MtSeparator } from "../Separator";
-  import { commandStyles } from "./Command.styles";
-  import type { MtCommandProps } from "./Command.types";
+  import CommandPanel from "./CommandPanel.component.vue";
+  import { COMMAND_MESSAGES } from "./Command.messages";
+  import type {
+    MtCommandEmits,
+    MtCommandItem,
+    MtCommandProps,
+    MtCommandSlots,
+  } from "./Command.types";
+  import { commandDialogStyles, commandInlineStyles } from "./Command.styles";
 
-  const props = defineProps<MtCommandProps>();
+  const props = withDefaults(defineProps<MtCommandProps>(), {
+    closeOnSelect: true,
+  });
 
-  const open = defineModel<boolean>("open");
+  const emit = defineEmits<MtCommandEmits>();
 
-  const input = defineModel<string>("input");
+  const slots = defineSlots<MtCommandSlots>();
 
-  const id = useId();
+  defineOptions({
+    inheritAttrs: false,
+  });
 
-  const filteredOptions = computed(() =>
-    props.options.map((option) => ({
-      label: option.label,
-      items: option.items.filter((item) =>
-        item.label.toLowerCase().includes(input.value?.toLowerCase() ?? ""),
-      ),
-    })),
-  );
+  const open = defineModel<boolean>("open", { default: false });
 
-  const isEmpty = computed(() =>
-    filteredOptions.value.every((option) => option.items.length === 0),
-  );
+  const search = defineModel<string>("search", { default: "" });
 
-  const handleClose = () => {
-    open.value = false;
+  const { rootClass, rootStyle, attrs } = useForwardedAttrs();
+
+  const t = useMessages("command", COMMAND_MESSAGES, () => ({
+    label: props.label,
+  }));
+
+  const panelRef = useTemplateRef<InstanceType<typeof CommandPanel>>("panel");
+
+  const panelProps = computed(() => ({
+    options: props.options,
+    placeholder: props.placeholder,
+    emptyText: props.emptyText,
+    label: props.label,
+    filter: props.filter,
+  }));
+
+  const onSelect = (item: MtCommandItem) => {
+    emit("select", item);
+
+    if (!props.inline && props.closeOnSelect) open.value = false;
   };
 
-  const placeholder = computed(
-    () => props.placeholder || "Search or type a command...",
-  );
+  watch(open, (isOpen) => {
+    if (isOpen) search.value = "";
+  });
 
-  const emptyText = computed(() => props.emptyText || "No results found.");
+  defineExpose({
+    focus: () => panelRef.value?.focus(),
+  });
 </script>

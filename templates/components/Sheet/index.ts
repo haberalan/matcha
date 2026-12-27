@@ -1,4 +1,17 @@
 import MtSheet from "./Sheet.component.vue";
-import { type MtSheetProps } from "./Sheet.types";
+import type {
+  MtSheetEmits,
+  MtSheetProps,
+  MtSheetSide,
+  MtSheetSlotProps,
+  MtSheetSlots,
+} from "./Sheet.types";
 
-export { MtSheet, type MtSheetProps };
+export {
+  MtSheet,
+  type MtSheetEmits,
+  type MtSheetProps,
+  type MtSheetSide,
+  type MtSheetSlotProps,
+  type MtSheetSlots,
+};

@@ -1,27 +1,80 @@
 <template>
   <motion.div
-    :animate="{ scale }"
-    :transition="{ duration }"
-    class="flex min-h-screen flex-col"
+    ref="root"
+    v-bind="attrs"
+    :animate="{ scale: targetScale }"
+    :transition="{ duration: props.duration }"
+    :class="scaleStyles(rootClass)"
+    :style="motionStyle"
   >
     <slot />
   </motion.div>
 </template>
 
 <script setup lang="ts">
+  import { normalizeStyle, type ComponentPublicInstance } from "vue";
   import { motion } from "motion-v";
+  import { useForwardedAttrs, useShouldReduceMotion } from "~/composables";
+  import {
+    MATCHA_SCALE_KEY,
+    type MtScaleProps,
+    type MtScaleSlots,
+  } from "./Scale.types";
+  import { scaleStyles } from "./Scale.styles";
 
-  const scale = ref<number>(1);
-  const duration = ref<number>(0.3);
+  const props = withDefaults(defineProps<MtScaleProps>(), {
+    scale: 0.98,
+    duration: 0.3,
+  });
 
-  const setScale = (val: number) => {
-    scale.value = val;
+  defineSlots<MtScaleSlots>();
+
+  defineOptions({
+    inheritAttrs: false,
+  });
+
+  const { rootClass, rootStyle, attrs } = useForwardedAttrs();
+
+  const rootRef = useTemplateRef<ComponentPublicInstance>("root");
+
+  const transformOrigin = ref("50% 50%");
+
+  const motionStyle = computed(
+    () =>
+      normalizeStyle([
+        { transformOrigin: transformOrigin.value },
+        rootStyle.value,
+      ]) as Record<string, string | number>,
+  );
+
+  const shouldReduceMotion = useShouldReduceMotion();
+
+  const requestCount = ref(0);
+
+  const targetScale = computed(() => {
+    if (requestCount.value === 0 || shouldReduceMotion.value) return 1;
+
+    return props.scale;
+  });
+
+  const centerOnViewport = () => {
+    const el = rootRef.value?.$el;
+
+    if (!(el instanceof HTMLElement)) return;
+
+    const { top } = el.getBoundingClientRect();
+
+    transformOrigin.value = `50% ${window.innerHeight / 2 - top}px`;
   };
 
-  const setDuration = (val: number) => {
-    duration.value = val;
-  };
+  provide(MATCHA_SCALE_KEY, {
+    acquire: () => {
+      if (requestCount.value === 0) centerOnViewport();
 
-  provide("setScale", setScale);
-  provide("setDuration", setDuration);
+      requestCount.value += 1;
+    },
+    release: () => {
+      requestCount.value = Math.max(0, requestCount.value - 1);
+    },
+  });
 </script>
