@@ -323,6 +323,20 @@
       "composables": ["useFormField", "useForwardedAttrs", "useInputValidation"]
     },
     {
+      "name": "NavigationMenu",
+      "related-components": ["Icon", "Link"],
+      "packages": [],
+      "composables": [
+        "useConfig",
+        "useDismissableLayer",
+        "useFocusScope",
+        "useForwardedAttrs",
+        "useLocale",
+        "useMessages",
+        "usePosition"
+      ]
+    },
+    {
       "name": "NumberField",
       "related-components": ["Icon", "Label", "Field"],
       "packages": [],

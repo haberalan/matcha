@@ -20,6 +20,7 @@ interface UsePositionOptions {
   gap?: MaybeRefOrGetter<number>;
   matchMinWidth?: boolean;
   fitHeight?: boolean;
+  inline?: boolean;
   open?: Ref<boolean>;
   trigger?: Readonly<Ref<HTMLElement | null | undefined>>;
 }
@@ -59,6 +60,7 @@ export function usePosition({
   gap = 6,
   matchMinWidth = false,
   fitHeight = false,
+  inline = false,
   open,
   trigger,
 }: UsePositionOptions) {
@@ -103,15 +105,31 @@ export function usePosition({
     return "bottom";
   };
 
+  const getOrigin = (panel: HTMLElement, isPinned: boolean) => {
+    const container = inline ? panel.offsetParent : null;
+
+    if (container) {
+      const box = container.getBoundingClientRect();
+
+      return {
+        x: box.left + container.clientLeft - container.scrollLeft,
+        y: box.top + container.clientTop - container.scrollTop,
+      };
+    }
+
+    return isPinned
+      ? { x: 0, y: 0 }
+      : { x: -window.scrollX, y: -window.scrollY };
+  };
+
   let widestWidth = 0;
 
   const updatePosition = () => {
     if (!active.value || !target.value || !refElement.value) return;
 
     const rect = target.value.getBoundingClientRect();
-    const isPinned = hasPinnedAncestor(target.value);
-    const scrollX = isPinned ? 0 : window.scrollX;
-    const scrollY = isPinned ? 0 : window.scrollY;
+    const isPinned = !inline && hasPinnedAncestor(target.value);
+    const origin = getOrigin(refElement.value, isPinned);
 
     const height = refElement.value.offsetHeight;
     const viewportWidth = document.documentElement.clientWidth;
@@ -186,8 +204,8 @@ export function usePosition({
         minWidth: `${width}px`,
         maxWidth: `${maxWidth}px`,
       }),
-      top: `${top + scrollY}px`,
-      left: `${left + scrollX}px`,
+      top: `${top - origin.y}px`,
+      left: `${left - origin.x}px`,
       "--matcha-available-width": `${availableWidth}px`,
       "--matcha-available-height": `${availableHeight}px`,
     };

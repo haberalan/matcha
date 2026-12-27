@@ -39,6 +39,7 @@ export * from "./Menu";
 export * from "./Menubar";
 export * from "./Modal";
 export * from "./NativeSelect";
+export * from "./NavigationMenu";
 export * from "./NumberField";
 export * from "./Pagination";
 export * from "./PieChart";
