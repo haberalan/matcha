@@ -1,82 +1,101 @@
 <template>
-  <client-only>
-    <slot />
-  </client-only>
+  <slot />
 </template>
 
 <script setup lang="ts">
-  const getTheme = () => {
-    if (typeof window !== "undefined") {
-      const darkModeMediaQuery = window.matchMedia(
-        "(prefers-color-scheme: dark)"
-      );
+  import { isThemePreference, MATCHA_THEME_KEY } from "./Theme.context";
+  import { createThemeScript } from "./Theme.script";
+  import type {
+    MtResolvedTheme,
+    MtThemePreference,
+    MtThemeProps,
+    MtThemeSlots,
+  } from "./Theme.types";
 
-      const t = window.localStorage.getItem("theme");
+  const ONE_YEAR_IN_SECONDS = 60 * 60 * 24 * 365;
 
-      if (t) return t as "light" | "dark";
+  const props = withDefaults(defineProps<MtThemeProps>(), {
+    defaultTheme: "system",
+    storageKey: "matcha-theme",
+  });
 
-      return darkModeMediaQuery.matches ? "dark" : "light";
-    }
+  defineSlots<MtThemeSlots>();
 
-    return "dark";
+  const storedPreference = useCookie<string | null | undefined>(
+    props.storageKey,
+    {
+      maxAge: ONE_YEAR_IN_SECONDS,
+      sameSite: "lax",
+      path: "/",
+    },
+  );
+
+  const preference = computed<MtThemePreference>(() =>
+    isThemePreference(storedPreference.value)
+      ? storedPreference.value
+      : props.defaultTheme,
+  );
+
+  const systemTheme = ref<MtResolvedTheme>("light");
+
+  const theme = computed<MtResolvedTheme>(() =>
+    preference.value === "system" ? systemTheme.value : preference.value,
+  );
+
+  const setTheme = (value: MtThemePreference) => {
+    if (!isThemePreference(value)) return;
+
+    storedPreference.value = value;
   };
 
-  const theme = ref<"light" | "dark">(getTheme());
+  if (import.meta.server) {
+    const serverTheme =
+      preference.value === "system" ? undefined : preference.value;
 
-  const changeTheme = (val: "light" | "dark") => {
-    window.localStorage.setItem("theme", val);
+    useHead({
+      htmlAttrs: serverTheme
+        ? { class: serverTheme, style: `color-scheme: ${serverTheme}` }
+        : {},
+      script: [
+        {
+          key: "matcha-theme",
+          innerHTML: createThemeScript(props.storageKey, props.defaultTheme),
+          tagPriority: "critical",
+        },
+      ],
+    });
+  }
 
-    theme.value = val;
-  };
-
-  const listener = (event: StorageEvent) => {
-    if (event.key === "theme") {
-      theme.value = event.newValue as "light" | "dark";
-    }
-  };
-
-  const updateClasses = (val: "light" | "dark") => {
-    const body = document.querySelector("body");
-
-    if (!body) return;
-
+  const applyTheme = (value: MtResolvedTheme) => {
     const root = document.documentElement;
 
     root.classList.add("disable-transitions");
+    root.classList.remove("light", "dark");
+    root.classList.add(value);
+    root.style.colorScheme = value;
 
-    body.classList.remove("light", "dark");
-    body.classList.add(val as unknown as string);
+    void window.getComputedStyle(root).opacity;
 
-    requestAnimationFrame(() => {
-      root.classList.remove("disable-transitions");
-    });
+    root.classList.remove("disable-transitions");
   };
 
-  watch(
-    () => theme.value,
-    (newVal) => {
-      updateClasses(newVal);
-    }
-  );
+  let colorSchemeQuery: MediaQueryList | null = null;
+
+  const updateSystemTheme = () => {
+    systemTheme.value = colorSchemeQuery?.matches ? "dark" : "light";
+  };
 
   onMounted(() => {
-    window.addEventListener("storage", listener);
+    colorSchemeQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    colorSchemeQuery.addEventListener("change", updateSystemTheme);
+    updateSystemTheme();
 
-    updateClasses(getTheme());
-
-    setTimeout(() => {
-      const body = document.querySelector("body");
-
-      if (!body) return;
-
-      body.classList.add("loaded");
-    }, 300);
+    watch(theme, applyTheme, { immediate: true });
   });
 
-  onUnmounted(() => {
-    window.removeEventListener("storage", listener);
+  onBeforeUnmount(() => {
+    colorSchemeQuery?.removeEventListener("change", updateSystemTheme);
   });
 
-  provide("theme", theme);
-  provide("changeTheme", changeTheme);
+  provide(MATCHA_THEME_KEY, { preference, theme, setTheme });
 </script>
