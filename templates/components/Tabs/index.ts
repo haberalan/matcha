@@ -1,4 +1,17 @@
 import MtTabs from "./Tabs.component.vue";
-import { type MtTabsProps } from "./Tabs.types";
+import {
+  type MtTabsItem,
+  type MtTabsProps,
+  type MtTabsSlotProps,
+  type MtTabsSlots,
+  type MtTabsValue,
+} from "./Tabs.types";
 
-export { MtTabs, type MtTabsProps };
+export {
+  MtTabs,
+  type MtTabsItem,
+  type MtTabsProps,
+  type MtTabsSlotProps,
+  type MtTabsSlots,
+  type MtTabsValue,
+};

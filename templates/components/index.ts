@@ -48,6 +48,7 @@ export * from "./Separator";
 export * from "./Sheet";
 export * from "./Skeleton";
 export * from "./Slider";
+export * from "./Stepper";
 export * from "./Switch";
 export * from "./Table";
 export * from "./TableOfContents";
