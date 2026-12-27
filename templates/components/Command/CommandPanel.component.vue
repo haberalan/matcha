@@ -270,7 +270,7 @@
   const onKeydown = (event: KeyboardEvent) => {
     if (event.isComposing) return;
 
-    if (listbox.onKeydown(event)) {
+    if (listbox.onKeydown(event, { homeEnd: false })) {
       showFirstGroupHeading();
       return;
     }
@@ -281,7 +281,20 @@
 
     const activeId = listbox.activeId.value;
 
-    if (activeId) document.getElementById(activeId)?.click();
+    if (!activeId) return;
+
+    const { ctrlKey, metaKey, shiftKey, altKey } = event;
+
+    document.getElementById(activeId)?.dispatchEvent(
+      new MouseEvent("click", {
+        bubbles: true,
+        cancelable: true,
+        ctrlKey,
+        metaKey,
+        shiftKey,
+        altKey,
+      }),
+    );
   };
 
   watch(search, () => listbox.highlightFirst());

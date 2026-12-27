@@ -100,7 +100,7 @@
   };
 
   watch(open, (isOpen) => {
-    if (isOpen) search.value = "";
+    if (!isOpen) search.value = "";
   });
 
   defineExpose({

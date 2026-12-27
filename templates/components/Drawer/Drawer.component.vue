@@ -49,38 +49,47 @@
                 @pointermove="onDragMove"
                 @pointerup="onDragEnd"
                 @pointercancel="onDragCancel"
+                @lostpointercapture="onDragCancel"
               >
                 <span :class="drawerHandleBarStyles({ axis })" />
               </div>
-              <div
-                v-if="hasTitle || hasDescription"
-                :class="drawerHeaderStyles({ withClose: props.showClose })"
-              >
-                <h2 v-if="hasTitle" :id="titleId" :class="drawerTitleStyles()">
-                  <slot name="title">{{ props.title }}</slot>
-                </h2>
-                <p
-                  v-if="hasDescription"
-                  :id="descriptionId"
-                  :class="drawerDescriptionStyles()"
+              <div :class="drawerBodyStyles({ side: props.side })">
+                <div :class="drawerContentStyles({ side: props.side })">
+                  <div
+                    v-if="hasTitle || hasDescription"
+                    :class="drawerHeaderStyles({ withClose: props.showClose })"
+                  >
+                    <h2
+                      v-if="hasTitle"
+                      :id="titleId"
+                      :class="drawerTitleStyles()"
+                    >
+                      <slot name="title">{{ props.title }}</slot>
+                    </h2>
+                    <p
+                      v-if="hasDescription"
+                      :id="descriptionId"
+                      :class="drawerDescriptionStyles()"
+                    >
+                      <slot name="description">{{ props.description }}</slot>
+                    </p>
+                  </div>
+                  <slot v-bind="slotProps" />
+                  <div v-if="slots.footer" :class="drawerFooterStyles()">
+                    <slot name="footer" v-bind="slotProps" />
+                  </div>
+                </div>
+                <button
+                  v-if="props.showClose"
+                  type="button"
+                  :class="drawerCloseStyles({ side: props.side })"
+                  :aria-label="t.close"
+                  :disabled="props.loading"
+                  @click="close"
                 >
-                  <slot name="description">{{ props.description }}</slot>
-                </p>
+                  <mt-icon name="close" class="size-4" />
+                </button>
               </div>
-              <slot v-bind="slotProps" />
-              <div v-if="slots.footer" :class="drawerFooterStyles()">
-                <slot name="footer" v-bind="slotProps" />
-              </div>
-              <button
-                v-if="props.showClose"
-                type="button"
-                :class="drawerCloseStyles()"
-                :aria-label="t.close"
-                :disabled="props.loading"
-                @click="close"
-              >
-                <mt-icon name="close" class="size-4" />
-              </button>
             </div>
           </motion.div>
         </motion.div>
@@ -109,7 +118,9 @@
     MtDrawerSlots,
   } from "./Drawer.types";
   import {
+    drawerBodyStyles,
     drawerCloseStyles,
+    drawerContentStyles,
     drawerDescriptionStyles,
     drawerFooterStyles,
     drawerHandleBarStyles,
@@ -150,6 +161,8 @@
 
   const DISMISS_DISTANCE_RATIO = 0.25;
   const DISMISS_VELOCITY = 0.5;
+  const VELOCITY_WINDOW_MS = 100;
+  const LOCKED_RESISTANCE = 0.1;
 
   const { rootClass, rootStyle, attrs } = useForwardedAttrs();
 
@@ -213,44 +226,76 @@
   const dragOffset = ref(0);
   const isDragging = ref(false);
 
-  let dragStart: { position: number; time: number; size: number } | null = null;
+  interface DragSample {
+    position: number;
+    time: number;
+  }
+
+  interface Drag {
+    pointerId: number;
+    start: number;
+    size: number;
+    samples: DragSample[];
+  }
+
+  let drag: Drag | null = null;
 
   const pointerPosition = (event: PointerEvent) =>
     axis.value === "y" ? event.clientY : event.clientX;
 
+  const addSample = (samples: DragSample[], event: PointerEvent) => [
+    ...samples.filter(
+      ({ time }) => event.timeStamp - time <= VELOCITY_WINDOW_MS,
+    ),
+    { position: pointerPosition(event), time: event.timeStamp },
+  ];
+
+  const getVelocity = (samples: DragSample[]) => {
+    const first = samples[0];
+    const last = samples.at(-1);
+
+    if (!first || !last || last.time === first.time) return 0;
+
+    return (
+      ((last.position - first.position) * dismissDirection.value) /
+      (last.time - first.time)
+    );
+  };
+
   const onDragStart = (event: PointerEvent) => {
     const panel = panelRef.value;
 
-    if (event.button !== 0 || !panel) return;
+    if (event.button !== 0 || !panel || drag) return;
 
     (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
 
-    dragStart = {
-      position: pointerPosition(event),
-      time: event.timeStamp,
+    drag = {
+      pointerId: event.pointerId,
+      start: pointerPosition(event),
       size: axis.value === "y" ? panel.offsetHeight : panel.offsetWidth,
+      samples: addSample([], event),
     };
     isDragging.value = true;
   };
 
   const onDragMove = (event: PointerEvent) => {
-    if (!dragStart) return;
+    if (drag?.pointerId !== event.pointerId) return;
 
     const distance =
-      (pointerPosition(event) - dragStart.position) * dismissDirection.value;
+      (pointerPosition(event) - drag.start) * dismissDirection.value;
+    const resistance = isDismissible.value ? 1 : LOCKED_RESISTANCE;
 
-    dragOffset.value = Math.max(0, distance);
+    drag.samples = addSample(drag.samples, event);
+    dragOffset.value = Math.max(0, distance * resistance);
   };
 
   const endDrag = async (event: PointerEvent, canDismiss: boolean) => {
-    if (!dragStart) return;
+    if (drag?.pointerId !== event.pointerId) return;
 
-    const elapsed = Math.max(1, event.timeStamp - dragStart.time);
-    const velocity = dragOffset.value / elapsed;
-    const isFarEnough =
-      dragOffset.value > dragStart.size * DISMISS_DISTANCE_RATIO;
+    const velocity = getVelocity(addSample(drag.samples, event));
+    const isFarEnough = dragOffset.value > drag.size * DISMISS_DISTANCE_RATIO;
 
-    dragStart = null;
+    drag = null;
     isDragging.value = false;
 
     const shouldClose =
@@ -287,6 +332,10 @@
   });
 
   watch(isOpen, (value) => {
-    if (value) dragOffset.value = 0;
+    if (!value) return;
+
+    drag = null;
+    isDragging.value = false;
+    dragOffset.value = 0;
   });
 </script>

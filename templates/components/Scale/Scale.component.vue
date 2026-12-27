@@ -3,7 +3,7 @@
     ref="root"
     v-bind="attrs"
     :animate="{ scale: targetScale }"
-    :transition="{ duration: props.duration }"
+    :transition="{ duration: shouldReduceMotion ? 0 : props.duration }"
     :class="scaleStyles(rootClass)"
     :style="motionStyle"
   >

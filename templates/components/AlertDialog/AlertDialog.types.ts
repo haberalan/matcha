@@ -1,7 +1,7 @@
 import type { MtSize } from "~/types/field";
 
 export interface MtAlertDialogProps {
-  title: string;
+  title?: string;
   description?: string;
   confirmLabel?: string;
   cancelLabel?: string;
