@@ -211,7 +211,6 @@
   const TINY_SHARE = 0.005;
 
   const HIDDEN_SCALE = 0.3;
-  const DIMMED_SCALE = 0.55;
 
   const DISSOLVE_BUDGET = 0.6;
   const FADE_DURATION = 0.18;
@@ -538,33 +537,43 @@
         });
       });
 
-      const cellStyle = (cell: Cell): CSSProperties => {
+      const cellStyle = (cell: Cell): CSSProperties => ({
+        fill: cell.fill,
+        opacity: cell.filled ? 1 : 0,
+        scale: cell.filled ? 1 : HIDDEN_SCALE,
+        animationDelay: layerProps.animated ? `${cell.delay}s` : undefined,
+        transition: layerProps.animated
+          ? [
+              `opacity ${FADE_DURATION}s ease-out ${cell.delay}s`,
+              `scale ${POP_DURATION}s ${POP_EASING} ${cell.delay}s`,
+              `fill 0s linear ${cell.delay}s`,
+              `transform ${POP_DURATION}s ${POP_EASING}`,
+            ].join(", ")
+          : "none",
+      });
+
+      const cellStyles = computed(() =>
+        layerProps.layer.cells.value.map(cellStyle),
+      );
+
+      const cellClass = (cell: Cell) => {
         const dimmed =
           layerProps.activeIndex !== null &&
           cell.slice !== layerProps.activeIndex;
 
-        return {
-          fill: cell.fill,
-          opacity: cell.filled ? 1 : 0,
-          scale: cell.filled ? 1 : HIDDEN_SCALE,
-          transform: `scale(${dimmed ? DIMMED_SCALE : 1})`,
-          animationDelay: layerProps.animated ? `${cell.delay}s` : undefined,
-          transition: layerProps.animated
-            ? [
-                `opacity ${FADE_DURATION}s ease-out ${cell.delay}s`,
-                `scale ${POP_DURATION}s ${POP_EASING} ${cell.delay}s`,
-                `fill 0s linear ${cell.delay}s`,
-                `transform ${POP_DURATION}s ${POP_EASING}`,
-              ].join(", ")
-            : "none",
-        };
+        return [
+          "matcha-pie-chart-cell",
+          layerProps.animated && "matcha-pie-chart-cell-in",
+          dimmed && "matcha-pie-chart-cell-dimmed",
+        ];
       };
 
       return () => {
-        const { size: length, cellSize: side, animated: moving } = layerProps;
+        const { size: length, cellSize: side } = layerProps;
         const half = -side / 2;
         const list = layerProps.layer.cells.value;
         const geometry = transforms.value;
+        const styles = cellStyles.value;
 
         return h(
           "svg",
@@ -589,8 +598,8 @@
                 y: half,
                 width: side,
                 height: side,
-                class: moving ? "matcha-pie-chart-cell-in" : undefined,
-                style: cellStyle(cell),
+                class: cellClass(cell),
+                style: styles[index],
               }),
             ]),
           ),
@@ -735,6 +744,14 @@
 </script>
 
 <style>
+  .matcha-pie-chart-cell {
+    transform: scale(1);
+  }
+
+  .matcha-pie-chart-cell-dimmed {
+    transform: scale(0.55);
+  }
+
   .matcha-pie-chart-cell-in {
     animation: matcha-pie-chart-cell-in 0.28s cubic-bezier(0.34, 1.56, 0.64, 1)
       backwards;

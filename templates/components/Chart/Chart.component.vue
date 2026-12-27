@@ -156,6 +156,7 @@
         <div
           v-for="point in points"
           :key="point.index"
+          v-memo="[point]"
           data-roving-item
           role="img"
           tabindex="-1"
@@ -245,11 +246,11 @@
           </th>
         </tr>
       </thead>
-      <tbody>
-        <tr v-for="column in rawCount" :key="column">
-          <th scope="row">{{ rawLabel(column - 1) }}</th>
-          <td v-for="entry in visibleSeries" :key="entry.index">
-            {{ formatValue(entry.values[column - 1] ?? 0) }}
+      <tbody v-memo="[tableRows]">
+        <tr v-for="(row, index) in tableRows" :key="index">
+          <th scope="row">{{ row.label }}</th>
+          <td v-for="(value, position) in row.values" :key="position">
+            {{ value }}
           </td>
         </tr>
       </tbody>
@@ -331,7 +332,6 @@
   const FADE_ROWS = 2;
   const TOP_HEADROOM = 0.08;
   const TICK_PRECISION = 12;
-  const DIMMED_OPACITY = 0.25;
 
   const COLUMN_STEP = 0.05;
   const COLUMN_BUDGET = 0.6;
@@ -417,7 +417,12 @@
     Math.max(0, values[index] ?? 0);
 
   const allSeries = computed<MtChartSeries[]>(() => {
-    if (props.series?.length) return props.series;
+    if (props.series?.length) {
+      return props.series.map((entry) => ({
+        ...entry,
+        values: [...entry.values],
+      }));
+    }
 
     if (props.data?.length) {
       return [
@@ -478,14 +483,26 @@
 
   const rawLabel = (index: number) => labels.value[index] ?? `#${index + 1}`;
 
+  const tableRows = computed(() =>
+    Array.from({ length: rawCount.value }, (_, index) => ({
+      label: rawLabel(index),
+      values: visibleSeries.value.map((entry) =>
+        formatValue(entry.values[index] ?? 0),
+      ),
+    })),
+  );
+
   const peakOf = (valuesBySeries: number[][], count: number) => {
     let peak = 0;
 
     for (let column = 0; column < count; column++) {
-      const values = valuesBySeries.map((values) => valueOf(values, column));
-      const height = stacked.value
-        ? values.reduce((sum, value) => sum + value, 0)
-        : Math.max(0, ...values);
+      let height = 0;
+
+      for (const values of valuesBySeries) {
+        const value = valueOf(values, column);
+
+        height = stacked.value ? height + value : Math.max(height, value);
+      }
 
       peak = Math.max(peak, height);
     }
@@ -923,20 +940,28 @@
       animated: { type: Boolean, default: false },
     },
     setup(layerProps) {
-      const cellStyle = (cell: Cell): CSSProperties => {
+      const cellStyle = (cell: Cell): CSSProperties => ({
+        fill: cell.fill,
+        opacity: cell.filled ? 1 : 0,
+        animationDelay: layerProps.animated ? `${cell.delay}s` : undefined,
+        transition: layerProps.animated
+          ? `opacity ${REVEAL_DURATION}s ease-out ${cell.delay}s, fill 0s linear ${cell.delay}s, fill-opacity 0.15s ease-out`
+          : "none",
+      });
+
+      const cellStyles = computed(() =>
+        layerProps.layer.cells.value.map(cellStyle),
+      );
+
+      const cellClass = (cell: Cell) => {
         const dimmed =
           layerProps.highlighted !== null &&
           cell.series !== layerProps.highlighted;
 
-        return {
-          fill: cell.fill,
-          opacity: cell.filled ? 1 : 0,
-          fillOpacity: dimmed ? DIMMED_OPACITY : 1,
-          animationDelay: layerProps.animated ? `${cell.delay}s` : undefined,
-          transition: layerProps.animated
-            ? `opacity ${REVEAL_DURATION}s ease-out ${cell.delay}s, fill 0s linear ${cell.delay}s, fill-opacity 0.15s ease-out`
-            : "none",
-        };
+        return [
+          layerProps.animated && "matcha-chart-cell-in",
+          dimmed && "matcha-chart-cell-dimmed",
+        ];
       };
 
       return () => {
@@ -946,20 +971,24 @@
           pitch: step,
           cellSize: side,
         } = layerProps;
-        const reveal = layerProps.animated ? "matcha-chart-cell-in" : undefined;
+        const styles = cellStyles.value;
 
         return h(
           "g",
-          { class: "pointer-events-none", "shape-rendering": "crispEdges" },
-          layerProps.layer.cells.value.map((cell) =>
+          {
+            class: "pointer-events-none",
+            "shape-rendering": "crispEdges",
+            transform: `translate(${left} ${bottom})`,
+          },
+          layerProps.layer.cells.value.map((cell, index) =>
             h("rect", {
               key: cell.key,
-              x: left + cell.col * step,
-              y: bottom - (cell.row + 1) * side - cell.row * (step - side),
+              x: cell.col * step,
+              y: -(cell.row * step + side),
               width: side,
               height: side,
-              class: reveal,
-              style: cellStyle(cell),
+              class: cellClass(cell),
+              style: styles[index],
             }),
           ),
         );
@@ -1365,6 +1394,10 @@
 <style>
   .matcha-chart-cell-in {
     animation: matcha-chart-cell-in 0.18s ease-out backwards;
+  }
+
+  .matcha-chart-cell-dimmed {
+    fill-opacity: 0.25;
   }
 
   @keyframes matcha-chart-cell-in {
