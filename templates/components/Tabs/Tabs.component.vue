@@ -1,70 +1,207 @@
 <template>
-  <div class="flex flex-col">
-    <div :class="tabsNavWrapperStyles()">
-      <motion.div
-        v-for="tab in props.tabs"
+  <div
+    v-bind="attrs"
+    :class="tabsStyles({ orientation: props.orientation }, rootClass)"
+    :style="rootStyle"
+    :data-orientation="props.orientation"
+  >
+    <div
+      ref="listRef"
+      role="tablist"
+      :aria-label="props.label"
+      :aria-orientation="props.orientation"
+      :data-orientation="props.orientation"
+      :class="
+        tabsListStyles({
+          variant: props.variant,
+          orientation: props.orientation,
+        })
+      "
+      @keydown="onKeydown"
+    >
+      <button
+        v-for="(tab, index) in props.tabs"
+        :id="getTriggerId(index)"
         :key="tab.value"
-        @click="active = tab.value"
-        :class="tabsNavInnerWrapperStyles()"
+        type="button"
+        role="tab"
+        :aria-selected="tab.value === current"
+        :aria-controls="
+          props.forceMount || tab.value === current
+            ? getPanelId(index)
+            : undefined
+        "
+        :disabled="tab.disabled"
+        :data-state="tab.value === current ? 'active' : 'inactive'"
+        :data-disabled="tab.disabled || undefined"
+        :data-orientation="props.orientation"
+        data-roving-item
+        :class="
+          tabsTriggerStyles({
+            selected: tab.value === current,
+            variant: props.variant,
+            orientation: props.orientation,
+          })
+        "
+        @click="select(tab)"
+        @focus="handleTriggerFocus(tab)"
       >
-        {{ tab.label }}
-        <animate-presence mode="wait" :initial="false">
-          <motion.div
-            v-if="current === tab.value"
-            :layoutId
+        <span :class="tabsTriggerLabelStyles()">
+          <slot name="trigger" :tab="tab" :selected="tab.value === current">
+            <mt-icon v-if="tab.icon" :name="tab.icon" class="size-4" />
+            {{ tab.label }}
+          </slot>
+        </span>
+        <animate-presence :initial="false">
+          <motion.span
+            v-if="tab.value === current"
+            :layout-id="layoutId"
+            aria-hidden="true"
             :initial="{ opacity: 0 }"
             :animate="{ opacity: 1 }"
             :exit="{ opacity: 0 }"
-            :transition="{ duration: 0.2, ease: 'easeInOut' }"
-            :class="tabsNavStyles({ variant: props.variant })"
+            :transition="transition"
+            :class="
+              tabsIndicatorStyles({
+                variant: props.variant,
+                orientation: props.orientation,
+              })
+            "
           />
         </animate-presence>
-      </motion.div>
+      </button>
     </div>
     <slot name="nav-extra" />
-    <div>
-      <template v-if="props.keepAlive">
-        <div
-          v-for="tab in props.tabs"
-          :key="tab.value"
-          v-show="current === tab.value"
+    <template v-if="props.forceMount">
+      <div
+        v-for="(tab, index) in props.tabs"
+        :id="getPanelId(index)"
+        :key="tab.value"
+        role="tabpanel"
+        tabindex="0"
+        :aria-labelledby="getTriggerId(index)"
+        :hidden="tab.value !== current"
+        :data-state="tab.value === current ? 'active' : 'inactive'"
+        :class="tabsPanelStyles({ orientation: props.orientation })"
+      >
+        <slot
+          :name="String(tab.value)"
+          :tab="tab"
+          :selected="tab.value === current"
         >
-          <slot :name="tab.value" />
-        </div>
-      </template>
-      <animate-presence v-else mode="wait" :initial="false">
-        <motion.div
-          :key="current"
-          :initial="{ opacity: 0, y: 4 }"
-          :animate="{ opacity: 1, y: 0 }"
-          :exit="{ opacity: 0, y: 4 }"
-          :transition="{ duration: 0.2, ease: 'easeInOut' }"
+          <slot name="content" :tab="tab" :selected="tab.value === current" />
+        </slot>
+      </div>
+    </template>
+    <animate-presence v-else-if="currentTab" mode="wait" :initial="false">
+      <motion.div
+        :id="getPanelId(currentIndex)"
+        :key="currentTab.value"
+        role="tabpanel"
+        tabindex="0"
+        :aria-labelledby="getTriggerId(currentIndex)"
+        data-state="active"
+        :initial="{ opacity: 0, y: 4 }"
+        :animate="{ opacity: 1, y: 0 }"
+        :exit="{ opacity: 0, y: 4 }"
+        :transition="transition"
+        :class="tabsPanelStyles({ orientation: props.orientation })"
+      >
+        <slot
+          :name="String(currentTab.value)"
+          :tab="currentTab"
+          :selected="true"
         >
-          <slot :name="current" />
-        </motion.div>
-      </animate-presence>
-    </div>
+          <slot name="content" :tab="currentTab" :selected="true" />
+        </slot>
+      </motion.div>
+    </animate-presence>
   </div>
 </template>
 
 <script setup lang="ts">
+  import { AnimatePresence, motion } from "motion-v";
   import {
-    tabsNavStyles,
-    tabsNavInnerWrapperStyles,
-    tabsNavWrapperStyles,
+    useForwardedAttrs,
+    useLocale,
+    useRovingFocus,
+    useShouldReduceMotion,
+  } from "~/composables";
+  import { MtIcon } from "../Icon";
+  import {
+    tabsIndicatorStyles,
+    tabsListStyles,
+    tabsPanelStyles,
+    tabsStyles,
+    tabsTriggerLabelStyles,
+    tabsTriggerStyles,
   } from "./Tabs.styles";
-  import type { MtTabsProps } from "./Tabs.types";
-  import { motion, AnimatePresence } from "motion-v";
+  import type {
+    MtTabsItem,
+    MtTabsProps,
+    MtTabsSlots,
+    MtTabsValue,
+  } from "./Tabs.types";
 
-  const props = defineProps<MtTabsProps>();
+  const props = withDefaults(defineProps<MtTabsProps>(), {
+    variant: "primary",
+    orientation: "horizontal",
+    activationMode: "automatic",
+  });
 
-  const active = defineModel<MtTabsProps["tabs"][0]["value"]>();
+  const model = defineModel<MtTabsValue>();
 
-  const layoutId = `matcha-tabs-${useId()}`;
+  defineSlots<MtTabsSlots>();
 
-  const current = computed(() => active.value ?? props.tabs[0]?.value);
+  defineOptions({
+    inheritAttrs: false,
+  });
 
-  if (active.value === undefined && props.tabs.length > 0) {
-    active.value = props.tabs[0]?.value;
-  }
+  const { rootClass, rootStyle, attrs } = useForwardedAttrs();
+
+  const baseId = useId();
+  const layoutId = `matcha-tabs-${baseId}`;
+
+  const getTriggerId = (index: number) => `${baseId}-trigger-${index}`;
+  const getPanelId = (index: number) => `${baseId}-panel-${index}`;
+
+  const current = computed<MtTabsValue | undefined>(() => {
+    const enabledTabs = props.tabs.filter((tab) => !tab.disabled);
+    const selectedTab =
+      props.tabs.find((tab) => tab.value === model.value) ??
+      enabledTabs.find((tab) => tab.value === props.defaultValue) ??
+      enabledTabs[0];
+
+    return selectedTab?.value;
+  });
+
+  const currentIndex = computed(() =>
+    props.tabs.findIndex((tab) => tab.value === current.value),
+  );
+
+  const currentTab = computed(() => props.tabs[currentIndex.value]);
+
+  const select = (tab: MtTabsItem) => {
+    if (tab.disabled || tab.value === current.value) return;
+
+    model.value = tab.value;
+  };
+
+  const handleTriggerFocus = (tab: MtTabsItem) => {
+    if (props.activationMode === "automatic") select(tab);
+  };
+
+  const listRef = ref<HTMLElement>();
+  const { dir } = useLocale();
+
+  const { onKeydown } = useRovingFocus(listRef, {
+    orientation: () => props.orientation,
+    dir,
+  });
+
+  const reduceMotion = useShouldReduceMotion();
+
+  const transition = computed(() =>
+    reduceMotion.value ? { duration: 0 } : { duration: 0.2, ease: "easeInOut" },
+  );
 </script>

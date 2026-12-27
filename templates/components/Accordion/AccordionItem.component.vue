@@ -1,39 +1,46 @@
 <template>
-  <div class="border-b border-solid border-gray-500 py-2">
-    <slot name="header" :toggle="handleToggle" :keydown="handleKeydown">
-      <button
-        class="group flex w-full cursor-pointer select-none items-center justify-between gap-4 rounded-1 py-1"
-        @click="handleToggle"
-        @keydown="handleKeydown"
-        :aria-expanded="isOpen"
-        :aria-controls="`controls-${id}`"
-        :aria-labelledby="`header-${id}`"
+  <div
+    v-bind="attrs"
+    :class="accordionItemStyles(rootClass)"
+    :style="rootStyle"
+    :data-state="state"
+    :data-disabled="isDisabled || undefined"
+  >
+    <component :is="headingTag" :class="accordionHeadingStyles()">
+      <slot
+        name="header"
+        :open="isOpen"
+        :disabled="isDisabled"
+        :toggle="toggle"
+        :trigger-attrs="triggerAttrs"
       >
-        <p class="text-lg font-400 group-hover:underline" :id="`header-${id}`">
-          {{ props.header }}
-        </p>
-
-        <div
-          class="transition flex items-center justify-center"
-          :class="{
-            '-rotate-180': isOpen,
-          }"
+        <button
+          v-bind="triggerAttrs"
+          :class="accordionTriggerStyles()"
+          @click="toggle"
         >
-          <mt-icon name="chevron-down" class="size-6" />
-        </div>
-      </button>
-    </slot>
-    <animate-presence mode="wait">
+          <span :class="accordionLabelStyles()">{{ props.header }}</span>
+          <span :class="accordionChevronStyles()">
+            <mt-icon name="chevron-down" class="size-6" />
+          </span>
+        </button>
+      </slot>
+    </component>
+    <animate-presence :initial="false">
       <motion.div
         v-if="isOpen"
+        :id="panelId"
+        role="region"
+        :aria-labelledby="triggerId"
+        :data-state="state"
         :initial="{ opacity: 0, height: 0 }"
         :animate="{ opacity: 1, height: 'auto' }"
-        :exit="{ opacity: 0.3, height: 0 }"
-        :transition="{ duration: 0.15 }"
-        class="text-sm text-gray-800 dark:text-gray-300 overflow-hidden"
-        :id="`controls-${id}`"
+        :exit="{ opacity: 0, height: 0, overflow: 'hidden' }"
+        :transition="{ duration: reduceMotion ? 0 : 0.15 }"
+        :class="accordionPanelStyles({ settled: isSettled })"
+        @animation-complete="settle"
       >
-        <slot></slot>
+        <slot />
       </motion.div>
     </animate-presence>
   </div>
@@ -41,50 +48,86 @@
 
 <script setup lang="ts">
   import { AnimatePresence, motion } from "motion-v";
+  import { useForwardedAttrs, useShouldReduceMotion } from "~/composables";
   import { MtIcon } from "../Icon";
-  import { type MtAccordionItemProps } from "./Accordion.types";
+  import { MATCHA_ACCORDION_KEY } from "./Accordion.context";
+  import {
+    accordionChevronStyles,
+    accordionHeadingStyles,
+    accordionItemStyles,
+    accordionLabelStyles,
+    accordionPanelStyles,
+    accordionTriggerStyles,
+  } from "./Accordion.styles";
+  import type {
+    MtAccordionItemProps,
+    MtAccordionItemSlots,
+    MtAccordionTriggerAttrs,
+  } from "./Accordion.types";
 
   const props = defineProps<MtAccordionItemProps>();
 
-  const id = useId();
+  defineSlots<MtAccordionItemSlots>();
 
-  const registerAccordionItem = inject("registerAccordionItem") as (
-    id: string
-  ) => void;
+  defineOptions({
+    inheritAttrs: false,
+  });
 
-  const unregisterAccordionItem = inject("unregisterAccordionItem") as (
-    id: string
-  ) => void;
+  const { rootClass, rootStyle, attrs } = useForwardedAttrs();
 
-  const toggleAccordionItem = inject("toggleAccordionItem") as (
-    id: string
-  ) => void;
+  const accordion = inject(MATCHA_ACCORDION_KEY, null);
 
-  const isAccordionItemOpen = inject("isAccordionItemOpen") as (
-    id: string
-  ) => boolean;
-
-  if (
-    !registerAccordionItem ||
-    !unregisterAccordionItem ||
-    !toggleAccordionItem ||
-    !isAccordionItemOpen
-  ) {
-    throw new Error("AccordionItem must be used inside Accordion.");
+  if (!accordion) {
+    throw new Error("MtAccordionItem must be used inside MtAccordion.");
   }
 
-  const isOpen = computed(() => isAccordionItemOpen(id));
+  const id = useId();
+  const triggerId = `${id}-trigger`;
+  const panelId = `${id}-panel`;
 
-  const handleToggle = () => toggleAccordionItem(id);
+  const value = computed(() => props.value ?? id);
 
-  const handleKeydown = (e: KeyboardEvent) => {
-    if (e.key !== "Enter" && e.key !== " ") return;
+  const isOpen = computed(() => accordion.isOpen(value.value));
 
-    e.preventDefault();
-    handleToggle();
+  const isSettled = ref(isOpen.value);
+
+  watch(isOpen, () => {
+    isSettled.value = false;
+  });
+
+  const settle = (target: unknown) => {
+    const isOpenTarget =
+      typeof target === "object" &&
+      target !== null &&
+      "height" in target &&
+      target.height === "auto";
+
+    isSettled.value = isOpen.value && isOpenTarget;
   };
 
-  onMounted(() => {
-    if (props.defaultOpen) toggleAccordionItem(id);
-  });
+  const isDisabled = computed(() => accordion.disabled.value || props.disabled);
+
+  const state = computed(() => (isOpen.value ? "open" : "closed"));
+
+  const headingTag = computed(
+    () => `h${props.headingLevel ?? accordion.headingLevel.value}`,
+  );
+
+  const reduceMotion = useShouldReduceMotion();
+
+  const triggerAttrs = computed<MtAccordionTriggerAttrs>(() => ({
+    id: triggerId,
+    type: "button",
+    disabled: isDisabled.value,
+    "aria-expanded": isOpen.value,
+    "aria-controls": isOpen.value ? panelId : undefined,
+    "data-state": state.value,
+    "data-accordion-trigger": "",
+  }));
+
+  const toggle = () => {
+    if (isDisabled.value) return;
+
+    accordion.toggle(value.value);
+  };
 </script>

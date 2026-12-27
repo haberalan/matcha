@@ -4,7 +4,7 @@
       "name": "Accordion",
       "related-components": ["Icon"],
       "packages": ["motion-v"],
-      "composables": []
+      "composables": ["useConfig", "useForwardedAttrs"]
     },
     {
       "name": "Alert",
@@ -71,6 +71,12 @@
       "related-components": ["Icon"],
       "packages": ["motion-v"],
       "composables": ["useConfig", "useFormField", "useForwardedAttrs"]
+    },
+    {
+      "name": "Collapsible",
+      "related-components": ["Icon"],
+      "packages": ["motion-v"],
+      "composables": ["useConfig", "useForwardedAttrs"]
     },
     {
       "name": "ColorPicker",
@@ -370,6 +376,18 @@
       "composables": ["useFormField", "useForwardedAttrs", "useLocale"]
     },
     {
+      "name": "Stepper",
+      "related-components": ["Icon", "Separator"],
+      "packages": [],
+      "composables": [
+        "useConfig",
+        "useForwardedAttrs",
+        "useLocale",
+        "useMessages",
+        "useRovingFocus"
+      ]
+    },
+    {
       "name": "Switch",
       "related-components": [],
       "packages": ["motion-v"],
@@ -393,13 +411,18 @@
       "name": "TableOfContents",
       "related-components": [],
       "packages": [],
-      "composables": []
+      "composables": ["useConfig", "useForwardedAttrs", "useMessages"]
     },
     {
       "name": "Tabs",
-      "related-components": [],
+      "related-components": ["Icon"],
       "packages": ["motion-v"],
-      "composables": []
+      "composables": [
+        "useConfig",
+        "useForwardedAttrs",
+        "useLocale",
+        "useRovingFocus"
+      ]
     },
     {
       "name": "TagsInput",

@@ -1,15 +1,11 @@
-export const useTheme = () => {
-  const theme = inject("theme") as Ref<"light" | "dark">;
+import { MATCHA_THEME_KEY, type MtThemeContext } from "../Theme.context";
 
-  const changeTheme = inject("changeTheme") as (
-    theme: "light" | "dark"
-  ) => void;
+export const useTheme = (): MtThemeContext => {
+  const context = inject(MATCHA_THEME_KEY, null);
 
-  if (!theme || !changeTheme)
-    throw new Error("useTheme composable must be used inside theme provider.");
+  if (!context) {
+    throw new Error("useTheme must be used inside MtTheme.");
+  }
 
-  return {
-    theme,
-    changeTheme,
-  };
+  return context;
 };
