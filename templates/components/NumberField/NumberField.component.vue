@@ -26,7 +26,7 @@
         @mousedown.prevent
         @click="stepBy(-stepSize)"
       >
-        <mt-icon name="minus" :size="iconSize" />
+        <mt-icon name="minus" :class="fieldIconStyles({ size })" />
       </button>
       <input
         ref="inputRef"
@@ -61,7 +61,7 @@
         @mousedown.prevent
         @click="stepBy(stepSize)"
       >
-        <mt-icon name="plus" :size="iconSize" />
+        <mt-icon name="plus" :class="fieldIconStyles({ size })" />
       </button>
     </div>
     <input
@@ -84,7 +84,11 @@
   import { MtIcon } from "../Icon";
   import { MtLabel } from "../Label";
   import { MtFieldMessage } from "../Field";
-  import { fieldControlStyles, fieldInputStyles } from "../Field/Field.styles";
+  import {
+    fieldControlStyles,
+    fieldIconStyles,
+    fieldInputStyles,
+  } from "../Field/Field.styles";
   import {
     provideFieldContext,
     useFormField,
@@ -176,8 +180,6 @@
   provideFieldContext(null);
 
   const size = computed(() => props.size ?? fieldSize.value ?? "md");
-
-  const iconSize = computed(() => (size.value === "lg" ? "md" : "sm"));
 
   const visualStatus = computed(() => {
     if (disabled.value) return "default";

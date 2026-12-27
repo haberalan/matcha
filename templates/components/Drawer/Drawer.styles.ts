@@ -43,7 +43,7 @@ export const drawerBodyStyles = styles("relative flex min-h-0 flex-col", {
 });
 
 export const drawerContentStyles = styles(
-  "flex min-h-0 flex-auto flex-col gap-4 overflow-y-auto p-6",
+  "scrollbar flex min-h-0 flex-auto flex-col gap-4 overflow-y-auto p-6",
   {
     side: {
       bottom: "pt-0",

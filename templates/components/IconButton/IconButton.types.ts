@@ -1,12 +1,12 @@
 import type { IconName } from "~/types/icons";
 import type { MtSize } from "~/types/field";
 import type { MtLinkProps } from "../Link";
-import type { MtButtonLegacyVariant, MtButtonVariant } from "../Button";
+import type { MtButtonVariant } from "../Button";
 
 export interface MtIconButtonProps {
   label: string;
   icon?: IconName;
-  variant?: Exclude<MtButtonVariant, "link"> | MtButtonLegacyVariant;
+  variant?: Exclude<MtButtonVariant, "link">;
   size?: MtSize;
   type?: "button" | "submit" | "reset";
   disabled?: boolean;

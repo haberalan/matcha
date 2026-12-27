@@ -12,13 +12,16 @@
     :data-disabled="props.disabled || undefined"
     :data-state="props.state"
     :class="
-      selectOptionStyles({
-        size: props.size,
-        selected: props.state === 'checked',
-        muted: props.row.create || !props.selectable,
-      })
+      selectOptionStyles(
+        {
+          size: props.size,
+          selected: props.state === 'checked',
+          muted: props.row.create || !props.selectable,
+        },
+        selectTreeItemStyles({ size: props.size }),
+      )
     "
-    :style="{ paddingInlineStart: `${indent}rem` }"
+    :style="{ '--matcha-tree-level': props.row.depth }"
     @click="emit('select')"
   >
     <span
@@ -60,16 +63,9 @@
     selectOptionLabelStyles,
     selectOptionStyles,
     selectTreeChevronStyles,
+    selectTreeItemStyles,
     selectTreeToggleStyles,
   } from "./Select.styles";
-
-  const BASE_INDENT: Record<MtSize, number> = {
-    sm: 0.375,
-    md: 0.5,
-    lg: 0.625,
-  };
-
-  const LEVEL_INDENT = 1.25;
 
   const props = defineProps<{
     row: MtSelectRow;
@@ -89,10 +85,6 @@
   defineSlots<{
     default?: () => unknown;
   }>();
-
-  const indent = computed(
-    () => BASE_INDENT[props.size] + props.row.depth * LEVEL_INDENT,
-  );
 
   const showsSelected = computed(
     () => props.selectable && !props.multiple && !props.row.create,

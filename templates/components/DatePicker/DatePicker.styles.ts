@@ -29,11 +29,19 @@ export const datePickerValueStyles = styles("flex-1 truncate", {
   },
 });
 
-export const datePickerIconStyles = styles("shrink-0 text-muted-foreground");
+export const datePickerIconStyles = styles("-my-1 text-muted-foreground");
 
 export const datePickerClearStyles = styles(
   "focus-ring me-2 flex shrink-0 cursor-pointer items-center justify-center rounded-1 p-1 text-muted-foreground transition-colors duration-150 ease-in-out hover:text-foreground",
 );
+
+export const datePickerClearIconStyles = styles("", {
+  size: {
+    sm: "size-3.5",
+    md: "size-4",
+    lg: "size-4",
+  },
+});
 
 export const datePickerPanelStyles = styles(
   "flex max-h-(--matcha-available-height) max-w-(--matcha-available-width) flex-col overflow-hidden rounded-2 border border-border bg-background text-foreground shadow-lg",
@@ -77,11 +85,11 @@ export const datePickerScaleMotion = {
 };
 
 export const timeWheelStyles = styles(
-  "relative mx-auto flex w-fit gap-1 text-sm",
+  "relative mx-auto flex w-fit gap-1 text-sm mask-[linear-gradient(to_bottom,transparent,#000_30%,#000_70%,transparent)]",
 );
 
 export const timeWheelColumnStyles = styles(
-  "peer relative overflow-y-scroll outline-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+  "peer relative no-scrollbar snap-y snap-mandatory overflow-y-scroll outline-none",
   {
     disabled: {
       true: "pointer-events-none opacity-40",
@@ -95,5 +103,5 @@ export const timeWheelFocusStyles = styles(
 );
 
 export const timeWheelItemStyles = styles(
-  "flex w-full items-center justify-center font-500 tabular-nums transition-colors select-none",
+  "flex w-full snap-center items-center justify-center font-500 tabular-nums transition-colors select-none",
 );

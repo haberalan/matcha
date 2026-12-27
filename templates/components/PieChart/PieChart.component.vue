@@ -44,8 +44,8 @@
               {{ centerCaption }}
             </span>
             <span
-              class="font-600 text-foreground tabular-nums"
-              :style="{ fontSize: `${centerFontSize}px`, lineHeight: 1.15 }"
+              class="leading-[1.15] font-600 text-foreground tabular-nums"
+              :style="{ fontSize: `${centerFontSize}px` }"
             >
               {{ centerValue }}
             </span>
@@ -562,9 +562,9 @@
           cell.slice !== layerProps.activeIndex;
 
         return [
-          "matcha-pie-chart-cell",
-          layerProps.animated && "matcha-pie-chart-cell-in",
-          dimmed && "matcha-pie-chart-cell-dimmed",
+          dimmed ? "transform-[scale(0.55)]" : "transform-[scale(1)]",
+          layerProps.animated &&
+            "animate-[matcha-pie-chart-cell-in_0.28s_cubic-bezier(0.34,1.56,0.64,1)_backwards]",
         ];
       };
 
@@ -744,19 +744,6 @@
 </script>
 
 <style>
-  .matcha-pie-chart-cell {
-    transform: scale(1);
-  }
-
-  .matcha-pie-chart-cell-dimmed {
-    transform: scale(0.55);
-  }
-
-  .matcha-pie-chart-cell-in {
-    animation: matcha-pie-chart-cell-in 0.28s cubic-bezier(0.34, 1.56, 0.64, 1)
-      backwards;
-  }
-
   @keyframes matcha-pie-chart-cell-in {
     from {
       opacity: 0;

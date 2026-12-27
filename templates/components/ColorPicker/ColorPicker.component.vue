@@ -27,7 +27,7 @@
       :aria-valuetext="areaValueText"
       :aria-disabled="disabled || undefined"
       :class="colorPickerAreaStyles({ disabled })"
-      :style="areaStyle"
+      :style="{ '--matcha-hue': hue }"
       @pointerdown="onAreaPointerDown"
       @pointermove="onAreaPointerMove"
       @lostpointercapture="stopDragging"
@@ -46,8 +46,7 @@
         :disabled="disabled"
         :aria-label="t.hue"
         :aria-valuetext="hueValueText"
-        :class="colorPickerSliderStyles()"
-        :style="{ background: HUE_GRADIENT }"
+        :class="colorPickerSliderStyles({ channel: 'hue' })"
         @input="onHueInput"
       />
       <input
@@ -60,7 +59,7 @@
         :disabled="disabled"
         :aria-label="t.alpha"
         :aria-valuetext="`${Math.round(alpha * 100)}%`"
-        :class="colorPickerSliderStyles()"
+        :class="colorPickerSliderStyles({ channel: 'alpha' })"
         :style="alphaTrackStyle"
         @input="onAlphaInput"
       />
@@ -70,7 +69,7 @@
       <div
         aria-hidden="true"
         :class="colorPickerSwatchPreviewStyles({ disabled })"
-        :style="{ background: layeredBackground(cssColor) }"
+        :style="{ '--matcha-swatch': cssColor }"
       />
       <input
         type="text"
@@ -108,7 +107,7 @@
         :aria-pressed="isCurrentSwatch(swatch)"
         :disabled="disabled"
         :class="colorPickerSwatchStyles({ selected: isCurrentSwatch(swatch) })"
-        :style="{ background: layeredBackground(swatch) }"
+        :style="{ '--matcha-swatch': swatch }"
         @click="applySwatch(swatch)"
       />
     </div>
@@ -136,7 +135,6 @@
   import type { MtColorPickerProps } from "./ColorPicker.types";
   import { COLOR_PICKER_MESSAGES } from "./ColorPicker.messages";
   import {
-    CHECKERBOARD_BACKGROUND,
     colorPickerAreaStyles,
     colorPickerFooterStyles,
     colorPickerInputStyles,
@@ -173,9 +171,6 @@
   defineOptions({
     inheritAttrs: false,
   });
-
-  const HUE_GRADIENT =
-    "linear-gradient(to right, #f00 0%, #ff0 17%, #0f0 33%, #0ff 50%, #00f 67%, #f0f 83%, #f00 100%)";
 
   const { rootClass, rootStyle, attrs } = useForwardedAttrs();
 
@@ -259,27 +254,16 @@
     model.value = value;
   };
 
-  const layeredBackground = (value: string) =>
-    `linear-gradient(${value}, ${value}), ${CHECKERBOARD_BACKGROUND}`;
-
-  const areaStyle = computed(() => ({
-    background: `linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, hsl(${hue.value} 100% 50%))`,
-  }));
-
   const thumbStyle = computed(() => ({
     left: `${saturation.value}%`,
     top: `${100 - brightness.value}%`,
     backgroundColor: formatColor(color.value, "rgb", false),
   }));
 
-  const alphaTrackStyle = computed(() => {
-    const opaque = formatColor(color.value, "rgb", false);
-    const transparent = formatColor({ ...color.value, a: 0 }, "rgb", true);
-
-    return {
-      background: `linear-gradient(to right, ${transparent}, ${opaque}), ${CHECKERBOARD_BACKGROUND}`,
-    };
-  });
+  const alphaTrackStyle = computed(() => ({
+    "--matcha-alpha-from": formatColor({ ...color.value, a: 0 }, "rgb", true),
+    "--matcha-alpha-to": formatColor(color.value, "rgb", false),
+  }));
 
   const areaValueText = computed(() =>
     formatMessage(t.value.areaValue, {

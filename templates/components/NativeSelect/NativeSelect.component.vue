@@ -57,11 +57,7 @@
         </template>
         <slot />
       </select>
-      <mt-icon
-        name="chevron-down"
-        :size="iconSize"
-        :class="nativeSelectIconStyles({ size })"
-      />
+      <mt-icon name="chevron-down" :class="nativeSelectIconStyles({ size })" />
     </div>
     <mt-field-message
       :id="messageId"
@@ -155,8 +151,6 @@
   provideFieldContext(null);
 
   const size = computed(() => props.size ?? fieldSize.value ?? "md");
-
-  const iconSize = computed(() => (size.value === "sm" ? "sm" : "md"));
 
   const visualStatus = computed(() => {
     if (disabled.value) return "default";

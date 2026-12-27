@@ -32,8 +32,7 @@
     >
       <mt-icon
         :name="props.icon ?? 'clock'"
-        :size="iconSize"
-        :class="timePickerIconStyles()"
+        :class="fieldIconStyles({ size }, timePickerIconStyles())"
       />
       <div :class="timePickerSegmentsStyles()">
         <template v-for="(segment, index) in segments" :key="segment.type">
@@ -114,7 +113,7 @@
   import { MtIcon } from "../Icon";
   import { MtLabel } from "../Label";
   import { MtFieldMessage } from "../Field";
-  import { fieldControlStyles } from "../Field/Field.styles";
+  import { fieldControlStyles, fieldIconStyles } from "../Field/Field.styles";
   import type { MtTimePickerProps } from "./TimePicker.types";
   import { TIME_PICKER_MESSAGES } from "./TimePicker.messages";
   import {
@@ -266,8 +265,6 @@
   const isEditable = computed(() => !disabled.value && !props.readonly);
 
   const size = computed(() => props.size ?? fieldSize.value ?? "md");
-
-  const iconSize = computed(() => (size.value === "lg" ? "md" : "sm"));
 
   const visualStatus = computed(() => {
     if (disabled.value) return "default";

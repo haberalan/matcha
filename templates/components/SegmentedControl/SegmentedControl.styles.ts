@@ -16,7 +16,7 @@ export const segmentStyles = styles(
     size: {
       sm: "h-6 px-2.5 text-xs",
       md: "h-7 px-3 text-sm",
-      lg: "h-9 px-4 text-sm",
+      lg: "h-9 px-4 text-base",
     },
     selected: {
       true: "text-foreground",

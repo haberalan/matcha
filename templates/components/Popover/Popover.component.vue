@@ -56,7 +56,9 @@
 
   defineSlots<MtPopoverSlots>();
 
-  const open = defineModel<boolean>("open", { default: false });
+  const open = defineModel<boolean | undefined>("open", {
+    default: undefined,
+  });
 
   defineOptions({
     inheritAttrs: false,
@@ -83,7 +85,7 @@
   const { element: triggerElement, setElement: setTriggerElement } =
     useTriggerElement();
 
-  const isOpen = computed(() => open.value);
+  const isOpen = computed(() => Boolean(open.value));
 
   let restoreFocusOnClose = true;
 
@@ -120,7 +122,7 @@
       triggerElement.value = event.currentTarget;
     }
 
-    setOpen(!open.value);
+    setOpen(!isOpen.value);
   };
 
   useDismissableLayer({
@@ -222,7 +224,7 @@
   onMounted(() => {
     window.addEventListener(GROUP_EVENT, onGroupOpen);
 
-    if (props.defaultOpen) open.value = true;
+    if (props.defaultOpen) open.value ??= true;
   });
 
   onBeforeUnmount(() => {

@@ -3,7 +3,7 @@ import styles from "~/utils/styles";
 export const carouselStyles = styles("relative");
 
 export const carouselViewportStyles = styles(
-  "focus-ring-inset relative rounded-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+  "focus-ring-inset relative no-scrollbar rounded-2",
   {
     orientation: {
       horizontal:

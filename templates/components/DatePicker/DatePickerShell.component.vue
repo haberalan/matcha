@@ -46,8 +46,7 @@
         >
           <mt-icon
             :name="props.icon ?? 'calendar'"
-            :size="iconSize"
-            :class="datePickerIconStyles()"
+            :class="fieldIconStyles({ size }, datePickerIconStyles())"
           />
           <span
             :class="datePickerValueStyles({ placeholder: !props.hasValue })"
@@ -62,7 +61,7 @@
           :class="datePickerClearStyles()"
           @click="onClearButtonClick"
         >
-          <mt-icon name="close" :size="iconSize" />
+          <mt-icon name="close" :class="datePickerClearIconStyles({ size })" />
         </button>
       </div>
 
@@ -144,7 +143,11 @@
   import { MtButton } from "../Button";
   import { MtLabel } from "../Label";
   import { MtFieldMessage } from "../Field";
-  import { fieldControlStyles, fieldInputStyles } from "../Field/Field.styles";
+  import {
+    fieldControlStyles,
+    fieldIconStyles,
+    fieldInputStyles,
+  } from "../Field/Field.styles";
   import type {
     MtDatePickerShellProps,
     MtDatePickerShellSlots,
@@ -152,6 +155,7 @@
   } from "./DatePicker.types";
   import {
     datePickerBoxStyles,
+    datePickerClearIconStyles,
     datePickerClearStyles,
     datePickerFadeMotion,
     datePickerFooterStyles,
@@ -238,8 +242,6 @@
   provideFieldContext(null);
 
   const size = computed(() => props.size ?? fieldSize.value ?? "md");
-
-  const iconSize = computed(() => (size.value === "lg" ? "md" : "sm"));
 
   const visualStatus = computed(() => {
     if (disabled.value) return "default";

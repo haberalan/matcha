@@ -1,5 +1,6 @@
 dist
 node_modules
+.nuxt
 logs
 *.log
 .DS_Store

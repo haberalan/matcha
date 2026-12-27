@@ -64,7 +64,9 @@
     inheritAttrs: false,
   });
 
-  const open = defineModel<boolean>("open", { default: false });
+  const open = defineModel<boolean | undefined>("open", {
+    default: undefined,
+  });
 
   const SUB_SIDE_OFFSET = 4;
   const HOVER_OPEN_DELAY_MS = 100;
@@ -88,7 +90,7 @@
 
   const focusIntent = ref<MtMenuFocusIntent | null>(null);
 
-  const isOpen = computed(() => open.value && !props.disabled);
+  const isOpen = computed(() => Boolean(open.value) && !props.disabled);
 
   const triggerClasses = computed(() =>
     menuItemStyles(
@@ -189,7 +191,7 @@
   });
 
   onMounted(() => {
-    if (props.defaultOpen) show(null);
+    if (props.defaultOpen && open.value === undefined) show(null);
   });
 
   onBeforeUnmount(cancelOpenTimer);

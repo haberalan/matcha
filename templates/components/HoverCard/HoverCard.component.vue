@@ -52,7 +52,9 @@
 
   defineSlots<MtHoverCardSlots>();
 
-  const open = defineModel<boolean>("open", { default: false });
+  const open = defineModel<boolean | undefined>("open", {
+    default: undefined,
+  });
 
   defineOptions({
     inheritAttrs: false,
@@ -65,7 +67,7 @@
   const { element: triggerElement, setElement: setTriggerElement } =
     useTriggerElement();
 
-  const isOpen = computed(() => open.value && !props.disabled);
+  const isOpen = computed(() => Boolean(open.value) && !props.disabled);
 
   const {
     styles: positionStyles,
@@ -164,6 +166,6 @@
   );
 
   onMounted(() => {
-    if (props.defaultOpen) open.value = true;
+    if (props.defaultOpen) open.value ??= true;
   });
 </script>

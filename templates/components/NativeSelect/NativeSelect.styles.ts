@@ -23,9 +23,9 @@ export const nativeSelectIconStyles = styles(
   "pointer-events-none absolute text-muted-foreground",
   {
     size: {
-      sm: "right-2",
-      md: "right-2.5",
-      lg: "right-3",
+      sm: "right-2 size-3.5",
+      md: "right-2.5 size-4",
+      lg: "right-3 size-4",
     },
   },
 );

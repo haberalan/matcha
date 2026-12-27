@@ -6,6 +6,7 @@
       ref="anchor"
       aria-hidden="true"
       data-matcha-context-menu-anchor
+      class="pointer-events-none fixed size-0"
       :style="anchorStyle"
     />
   </teleport>
@@ -75,12 +76,8 @@
   });
 
   const anchorStyle = computed<CSSProperties>(() => ({
-    position: "fixed",
     left: `${point.value?.x ?? 0}px`,
     top: `${point.value?.y ?? 0}px`,
-    width: "0px",
-    height: "0px",
-    pointerEvents: "none",
   }));
 
   const openAt = async (x: number, y: number, intent: MtMenuFocusIntent) => {

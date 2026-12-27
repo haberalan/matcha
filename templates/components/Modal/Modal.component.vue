@@ -21,7 +21,7 @@
             :variants="OVERLAY_VARIANTS"
             :transition="fadeTransition"
           />
-          <div class="absolute inset-0 overflow-y-auto">
+          <div class="scrollbar absolute inset-0 overflow-y-auto">
             <motion.div
               :class="modalViewportStyles()"
               :variants="VIEWPORT_VARIANTS"

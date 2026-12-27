@@ -16,7 +16,11 @@
     "
     :style="rootStyle"
   >
-    <mt-icon v-if="props.icon" :name="props.icon" :size="iconSize" />
+    <mt-icon
+      v-if="props.icon"
+      :name="props.icon"
+      :class="inputGroupButtonIconStyles({ size })"
+    />
     <slot />
   </button>
 </template>
@@ -29,7 +33,10 @@
     MtInputGroupButtonProps,
     MtInputGroupSlots,
   } from "./InputGroup.types";
-  import { inputGroupButtonStyles } from "./InputGroup.styles";
+  import {
+    inputGroupButtonIconStyles,
+    inputGroupButtonStyles,
+  } from "./InputGroup.styles";
 
   const props = defineProps<MtInputGroupButtonProps>();
 
@@ -68,6 +75,4 @@
       );
     }
   });
-
-  const iconSize = computed(() => (size.value === "lg" ? "md" : "sm"));
 </script>

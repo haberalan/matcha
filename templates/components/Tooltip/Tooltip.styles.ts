@@ -4,7 +4,9 @@ export const tooltipStyles = styles(
   "relative w-max max-w-(--matcha-available-width) rounded-1 bg-primary px-2 py-1 text-xs text-primary-foreground shadow-sm",
 );
 
-export const tooltipArrowStyles = styles("size-2 rotate-45 bg-primary");
+export const tooltipArrowStyles = styles(
+  "absolute size-2 rotate-45 bg-primary",
+);
 
 export const tooltipTransition = {
   duration: 0.15,

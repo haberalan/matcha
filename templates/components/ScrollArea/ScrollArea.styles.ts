@@ -3,7 +3,7 @@ import styles from "~/utils/styles";
 export const scrollAreaStyles = styles("relative overflow-hidden");
 
 export const scrollAreaViewportStyles = styles(
-  "size-full rounded-[inherit] focus-ring-inset [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+  "size-full rounded-[inherit] no-scrollbar focus-ring-inset",
   {
     orientation: {
       vertical: "overflow-x-hidden overflow-y-auto",

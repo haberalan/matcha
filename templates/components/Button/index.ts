@@ -1,7 +1,6 @@
 import MtButton from "./Button.component.vue";
 import type {
   MtButtonEmits,
-  MtButtonLegacyVariant,
   MtButtonProps,
   MtButtonSlots,
   MtButtonVariant,
@@ -10,7 +9,6 @@ import type {
 export {
   MtButton,
   type MtButtonEmits,
-  type MtButtonLegacyVariant,
   type MtButtonProps,
   type MtButtonSlots,
   type MtButtonVariant,

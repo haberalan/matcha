@@ -4,7 +4,12 @@
     v-bind="rootBindings"
     :class="
       badgeStyles(
-        { variant, size: props.size, rounded: isRounded, interactive },
+        {
+          variant: props.variant,
+          size: props.size,
+          rounded: props.rounded,
+          interactive,
+        },
         rootClass,
       )
     "
@@ -25,27 +30,8 @@
   import { useForwardedAttrs } from "~/composables";
   import { MtLink } from "../Link";
   import { MtIcon } from "../Icon";
-  import type {
-    MtBadgeLegacyVariant,
-    MtBadgeProps,
-    MtBadgeSlots,
-    MtBadgeVariant,
-  } from "./Badge.types";
+  import type { MtBadgeProps, MtBadgeSlots } from "./Badge.types";
   import { badgeStyles, iconStyles } from "./Badge.styles";
-
-  const BADGE_VARIANTS: Record<
-    MtBadgeVariant | MtBadgeLegacyVariant,
-    MtBadgeVariant
-  > = {
-    default: "default",
-    secondary: "secondary",
-    outline: "outline",
-    destructive: "destructive",
-    success: "success",
-    warning: "warning",
-    primary: "default",
-    tertiary: "outline",
-  };
 
   const props = withDefaults(defineProps<MtBadgeProps>(), {
     variant: "default",
@@ -60,14 +46,6 @@
   });
 
   const { rootClass, rootStyle, attrs } = useForwardedAttrs();
-
-  const variant = computed(() => BADGE_VARIANTS[props.variant]);
-
-  const isRounded = computed(() => {
-    if (props.shape) return props.shape === "rounded";
-
-    return props.rounded;
-  });
 
   const isClickable = computed(() => Boolean(attrs.value.onClick));
 
