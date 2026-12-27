@@ -200,7 +200,7 @@
       "name": "DropdownMenu",
       "related-components": ["Menu"],
       "packages": [],
-      "composables": ["useMenu", "useTriggerElement"]
+      "composables": ["useMenu", "usePosition", "useTriggerElement"]
     },
     {
       "name": "Empty",
@@ -326,6 +326,7 @@
         "useForwardedAttrs",
         "useLocale",
         "useMenu",
+        "usePosition",
         "useRovingFocus"
       ]
     },

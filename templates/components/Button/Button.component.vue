@@ -5,7 +5,7 @@
     v-bind="rootBindings"
     :class="
       buttonStyles(
-        { variant, size: props.size, rounded: props.rounded },
+        { variant: props.variant, size: props.size, rounded: props.rounded },
         rootClass,
       )
     "
@@ -65,10 +65,8 @@
   import { MtIcon } from "../Icon";
   import type {
     MtButtonEmits,
-    MtButtonLegacyVariant,
     MtButtonProps,
     MtButtonSlots,
-    MtButtonVariant,
   } from "./Button.types";
   import { BUTTON_MESSAGES } from "./Button.messages";
   import {
@@ -77,21 +75,6 @@
     iconStyles,
     spinnerStyles,
   } from "./Button.styles";
-
-  const BUTTON_VARIANTS: Record<
-    MtButtonVariant | MtButtonLegacyVariant,
-    MtButtonVariant
-  > = {
-    default: "default",
-    secondary: "secondary",
-    outline: "outline",
-    ghost: "ghost",
-    link: "link",
-    destructive: "destructive",
-    primary: "default",
-    tertiary: "outline",
-    quaternary: "ghost",
-  };
 
   const props = withDefaults(defineProps<MtButtonProps>(), {
     variant: "default",
@@ -123,8 +106,6 @@
 
     return root;
   });
-
-  const variant = computed(() => BUTTON_VARIANTS[props.variant]);
 
   const rootBindings = computed(() => {
     if (props.link) {

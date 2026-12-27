@@ -39,7 +39,9 @@
 
   defineSlots<MtDropdownMenuSlots>();
 
-  const open = defineModel<boolean>("open", { default: false });
+  const open = defineModel<boolean | undefined>("open", {
+    default: undefined,
+  });
 
   defineOptions({
     inheritAttrs: false,
@@ -125,6 +127,6 @@
   }));
 
   onMounted(() => {
-    if (props.defaultOpen) show("content");
+    if (props.defaultOpen && open.value === undefined) show("content");
   });
 </script>

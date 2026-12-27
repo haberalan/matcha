@@ -113,9 +113,9 @@ export const selectOptionStyles = styles(
   "relative flex cursor-pointer select-none items-center gap-1 rounded-1 transition-colors duration-100 ease-in-out data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[disabled]:cursor-not-allowed data-[disabled]:text-muted-foreground",
   {
     size: {
-      sm: "py-1.25 pl-2 pr-7",
-      md: "py-1.5 pl-3 pr-9",
-      lg: "py-1.75 pl-3.5 pr-10",
+      sm: "py-1.25 ps-2 pe-7",
+      md: "py-1.5 ps-3 pe-9",
+      lg: "py-1.75 ps-3.5 pe-10",
     },
     selected: {
       true: "font-500",
@@ -134,9 +134,9 @@ export const selectIndicatorStyles = styles(
   "absolute top-1/2 flex -translate-y-1/2 items-center justify-center",
   {
     size: {
-      sm: "right-2 size-3.5",
-      md: "right-2.5 size-4",
-      lg: "right-3 size-5",
+      sm: "end-2 size-3.5",
+      md: "end-2.5 size-4",
+      lg: "end-3 size-5",
     },
   },
 );
@@ -144,6 +144,14 @@ export const selectIndicatorStyles = styles(
 export const selectMixedIndicatorStyles = styles(
   "h-0.5 w-2.5 rounded-full bg-current",
 );
+
+export const selectTreeItemStyles = styles("", {
+  size: {
+    sm: "ps-[calc(var(--matcha-tree-level)*1.25rem+0.375rem)]",
+    md: "ps-[calc(var(--matcha-tree-level)*1.25rem+0.5rem)]",
+    lg: "ps-[calc(var(--matcha-tree-level)*1.25rem+0.625rem)]",
+  },
+});
 
 export const selectTreeToggleStyles = styles(
   "flex size-5 shrink-0 items-center justify-center rounded-1 text-muted-foreground transition-colors duration-150 ease-in-out hover:bg-muted hover:text-foreground",

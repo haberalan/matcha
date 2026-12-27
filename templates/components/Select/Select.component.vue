@@ -334,7 +334,16 @@
 
   const model = defineModel<MtSelectValue<M>>();
 
-  const open = defineModel<boolean>("open", { default: false });
+  const openModel = defineModel<boolean | undefined>("open", {
+    default: undefined,
+  });
+
+  const open = computed({
+    get: () => Boolean(openModel.value),
+    set: (value) => {
+      openModel.value = value;
+    },
+  });
 
   const { rootClass, rootStyle, attrs } = useForwardedAttrs();
 
@@ -912,7 +921,7 @@
   onMounted(() => {
     if (props.autoFocus) focusTrigger();
 
-    if (props.defaultOpen) {
+    if (props.defaultOpen && openModel.value === undefined) {
       openWith(highlightSelected);
     } else if (open.value) {
       prepareOpen();

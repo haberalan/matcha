@@ -75,7 +75,7 @@ export function usePosition({
   const side = ref<MtSide>(toValue(direction));
   const isPositioned = ref(false);
   const position = ref<Record<string, string>>({ position: "absolute" });
-  const arrowStyles = ref<Record<string, string>>({ position: "absolute" });
+  const arrowStyles = ref<Record<string, string>>({});
 
   const styles = computed<Record<string, string | number>>(() => ({
     ...position.value,
@@ -216,7 +216,6 @@ export function usePosition({
     const arrowLimit = (vertical ? width : visibleHeight) - ARROW_SIZE;
 
     arrowStyles.value = {
-      position: "absolute",
       [vertical ? "left" : "top"]: `${clamp(
         arrowOffset - ARROW_SIZE / 2,
         ARROW_PADDING,

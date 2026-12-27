@@ -959,8 +959,9 @@
           cell.series !== layerProps.highlighted;
 
         return [
-          layerProps.animated && "matcha-chart-cell-in",
-          dimmed && "matcha-chart-cell-dimmed",
+          layerProps.animated &&
+            "animate-[matcha-chart-cell-in_0.18s_ease-out_backwards]",
+          dimmed && "[fill-opacity:0.25]",
         ];
       };
 
@@ -1392,14 +1393,6 @@
 </script>
 
 <style>
-  .matcha-chart-cell-in {
-    animation: matcha-chart-cell-in 0.18s ease-out backwards;
-  }
-
-  .matcha-chart-cell-dimmed {
-    fill-opacity: 0.25;
-  }
-
   @keyframes matcha-chart-cell-in {
     from {
       opacity: 0;

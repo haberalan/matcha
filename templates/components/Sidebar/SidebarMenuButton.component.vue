@@ -49,7 +49,6 @@
   } from "./Sidebar.types";
 
   const props = withDefaults(defineProps<MtSidebarMenuButtonProps>(), {
-    size: "md",
     external: undefined,
   });
 
@@ -68,9 +67,7 @@
 
   const iconOnly = computed(() => sidebar.iconOnly.value);
 
-  const size = computed(() =>
-    menu?.sub && props.size === "md" ? "sm" : props.size,
-  );
+  const size = computed(() => props.size ?? (menu?.sub ? "sm" : "md"));
 
   const tooltipText = computed(() => props.tooltip ?? props.label);
 

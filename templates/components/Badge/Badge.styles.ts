@@ -12,7 +12,6 @@ export const badgeStyles = styles(
       warning: "bg-warning text-warning-foreground",
     },
     size: {
-      xs: "px-2 text-xs",
       sm: "px-2 py-0.5 text-xs",
       md: "px-3 py-1 text-sm",
       lg: "px-4 py-1 text-md",
@@ -40,7 +39,6 @@ export const badgeStyles = styles(
 
 export const iconStyles = styles("", {
   size: {
-    xs: "size-3",
     sm: "size-3",
     md: "size-4",
     lg: "size-5",

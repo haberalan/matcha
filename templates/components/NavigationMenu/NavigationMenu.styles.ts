@@ -29,7 +29,7 @@ export const navigationMenuSurfaceStyles = styles(
 export const navigationMenuViewportStyles = styles("relative overflow-clip");
 
 export const navigationMenuContentStyles = styles(
-  "max-h-(--matcha-available-height) overflow-auto border border-transparent p-2",
+  "scrollbar max-h-(--matcha-available-height) overflow-auto border border-transparent p-2",
 );
 
 export const navigationMenuLinkStyles = styles(

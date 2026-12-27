@@ -10,7 +10,7 @@ export const sheetPositionerStyles = styles("absolute flex", {
 });
 
 export const sheetStyles = styles(
-  "relative flex flex-col gap-4 overflow-y-auto border-border bg-background p-6 text-foreground shadow-xl outline-none",
+  "scrollbar relative flex flex-col gap-4 overflow-y-auto border-border bg-background p-6 text-foreground shadow-xl outline-none",
   {
     side: {
       left: "h-full w-screen border-r",

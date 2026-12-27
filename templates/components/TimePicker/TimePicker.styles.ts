@@ -10,7 +10,7 @@ export const timePickerControlStyles = styles("flex items-center gap-2", {
   },
 });
 
-export const timePickerIconStyles = styles("shrink-0 text-muted-foreground");
+export const timePickerIconStyles = styles("text-muted-foreground");
 
 export const timePickerSegmentsStyles = styles(
   "flex items-center tabular-nums",

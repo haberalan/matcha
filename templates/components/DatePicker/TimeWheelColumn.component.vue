@@ -12,10 +12,7 @@
       :aria-disabled="props.disabled || undefined"
       :data-disabled="props.disabled || undefined"
       :class="timeWheelColumnStyles({ disabled: props.disabled })"
-      :style="{
-        height: `${props.itemHeight * props.visibleCount}px`,
-        scrollSnapType: 'y mandatory',
-      }"
+      :style="{ height: `${props.itemHeight * props.visibleCount}px` }"
       @scroll="onScroll"
       @keydown="emit('keydown', $event)"
     >
@@ -98,7 +95,6 @@
     return {
       height: `${props.itemHeight}px`,
       lineHeight: `${props.itemHeight}px`,
-      scrollSnapAlign: "center",
       opacity: Math.max(0.25, 1 - distance * 0.32),
       transform: `scale(${Math.max(0.78, 1 - distance * 0.12)})`,
     };

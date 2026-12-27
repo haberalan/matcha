@@ -5,11 +5,8 @@ import type { MtLinkProps } from "../Link";
 export type MtButtonVariant =
   "default" | "secondary" | "outline" | "ghost" | "link" | "destructive";
 
-/** @deprecated use "default", "outline" or "ghost" */
-export type MtButtonLegacyVariant = "primary" | "tertiary" | "quaternary";
-
 export interface MtButtonProps {
-  variant?: MtButtonVariant | MtButtonLegacyVariant;
+  variant?: MtButtonVariant;
   size?: MtSize;
   icon?: IconName;
   iconPosition?: "left" | "right";

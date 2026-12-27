@@ -1,11 +1,5 @@
 <template>
-  <div
-    :class="timeWheelStyles()"
-    :style="{
-      maskImage: WHEEL_MASK,
-      WebkitMaskImage: WHEEL_MASK,
-    }"
-  >
+  <div :class="timeWheelStyles()">
     <div
       aria-hidden="true"
       class="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 rounded-1 bg-muted"
@@ -47,8 +41,6 @@
 
   const ITEM_HEIGHT = 34;
   const VISIBLE_COUNT = 5;
-  const WHEEL_MASK =
-    "linear-gradient(to bottom, transparent, #000 30%, #000 70%, transparent)";
 
   const t = useMessages("datePicker", DATE_PICKER_MESSAGES);
 

@@ -66,7 +66,7 @@
           </caption>
 
           <colgroup>
-            <col v-if="props.selectable" style="width: 44px" />
+            <col v-if="props.selectable" class="w-11" />
             <col
               v-for="column in visibleColumns"
               :key="column.key"
@@ -484,10 +484,9 @@
     default: () => ({}),
   });
 
-  const selectedRowKeys = defineModel<MtTableRowKeyValue[]>(
-    "selectedRowKeys",
-    { default: () => [] },
-  );
+  const selectedRowKeys = defineModel<MtTableRowKeyValue[]>("selectedRowKeys", {
+    default: () => [],
+  });
 
   const page = defineModel<number>("page", { default: 1 });
 

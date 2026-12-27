@@ -31,9 +31,13 @@
               :aria-label="props.iconLabel"
               @click="emits('icon-click', $event)"
             >
-              <mt-icon :name="props.icon" :size="iconSize" />
+              <mt-icon :name="props.icon" :class="fieldIconStyles({ size })" />
             </button>
-            <mt-icon v-else :name="props.icon" :size="iconSize" />
+            <mt-icon
+              v-else
+              :name="props.icon"
+              :class="fieldIconStyles({ size })"
+            />
           </template>
         </slot>
       </span>
@@ -67,9 +71,13 @@
               :aria-label="props.iconLabel"
               @click="emits('icon-click', $event)"
             >
-              <mt-icon :name="props.icon" :size="iconSize" />
+              <mt-icon :name="props.icon" :class="fieldIconStyles({ size })" />
             </button>
-            <mt-icon v-else :name="props.icon" :size="iconSize" />
+            <mt-icon
+              v-else
+              :name="props.icon"
+              :class="fieldIconStyles({ size })"
+            />
           </template>
         </slot>
       </span>
@@ -87,7 +95,11 @@
   import { MtIcon } from "../Icon";
   import { MtLabel } from "../Label";
   import { MtFieldMessage } from "../Field";
-  import { fieldControlStyles, fieldInputStyles } from "../Field/Field.styles";
+  import {
+    fieldControlStyles,
+    fieldIconStyles,
+    fieldInputStyles,
+  } from "../Field/Field.styles";
   import {
     provideFieldContext,
     useFormField,
@@ -187,8 +199,6 @@
   provideFieldContext(null);
 
   const size = computed(() => props.size ?? fieldSize.value ?? "md");
-
-  const iconSize = computed(() => (size.value === "sm" ? "sm" : "md"));
 
   const visualStatus = computed(() => {
     if (disabled.value) return "default";

@@ -15,8 +15,7 @@ export const tabsListStyles = styles(
       secondary: "",
     },
     orientation: {
-      horizontal:
-        "flex-row overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+      horizontal: "no-scrollbar flex-row overflow-x-auto",
       vertical: "shrink-0 flex-col",
     },
   },

@@ -78,3 +78,11 @@ export const inputGroupButtonStyles = styles(
     "size.lg+iconOnly.true": "w-7",
   },
 );
+
+export const inputGroupButtonIconStyles = styles("", {
+  size: {
+    sm: "size-4",
+    md: "size-4",
+    lg: "size-5",
+  },
+});
