@@ -1,202 +1,268 @@
 <template>
-  <div
-    ref="rootRef"
-    class="flex w-full flex-col items-center gap-4"
-    :role="props.interactive ? 'group' : 'img'"
-    :aria-roledescription="props.interactive ? 'pie chart' : undefined"
-    :aria-label="ariaLabel"
+  <figure
+    v-bind="attrs"
+    :class="pieChartStyles({ fit: props.fit }, rootClass)"
+    :style="rootStyle"
+    :aria-label="t.label"
+    :aria-describedby="descriptionId"
+    :data-variant="props.variant"
   >
-    <div
-      ref="ringRef"
-      class="relative aspect-square w-full rounded-full"
-      :class="props.interactive ? 'cursor-crosshair touch-pan-y' : ''"
-      :tabindex="props.interactive ? 0 : undefined"
-      @pointermove="handlePointerMove"
-      @pointerdown="handlePointerDown"
-      @pointerleave="handlePointerLeave"
-      @pointercancel="clearHover"
-      @focus="handleFocus"
-      @blur="handleBlur"
-      @keydown="handleKeydown"
-    >
-      <svg
-        v-if="ready"
-        :width="size"
-        :height="size"
-        :viewBox="`0 0 ${size} ${size}`"
-        aria-hidden="true"
-        class="pointer-events-none block select-none"
-      >
-        <g
-          v-for="cell in cells"
-          :key="cell.key"
-          :transform="cellTransform(cell)"
-        >
-          <rect
-            :x="-cellSize / 2"
-            :y="-cellSize / 2"
-            :width="cellSize"
-            :height="cellSize"
-            class="fill-gray-200 dark:fill-gray-900"
-          />
-          <rect
-            :x="-cellSize / 2"
-            :y="-cellSize / 2"
-            :width="cellSize"
-            :height="cellSize"
-            :class="cell.className"
-            :fill="cell.fill"
-            :style="cellStyle(cell)"
-          />
-        </g>
-      </svg>
+    <p :id="descriptionId" class="sr-only">{{ descriptionText }}</p>
 
+    <div ref="areaRef" :class="pieChartAreaStyles({ fit: props.fit })">
       <div
-        v-if="ready && showCenter"
-        class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center"
-        aria-hidden="true"
+        ref="ringRef"
+        :class="pieChartRingStyles({ interactive })"
+        :style="ringStyle"
+        @pointermove="handlePointerMove"
+        @pointerdown="handlePointerDown"
+        @pointerleave="handlePointerLeave"
+        @pointercancel="clearHover"
       >
-        <span class="text-xs text-gray-500 dark:text-gray-600">
-          {{ centerCaption }}
-        </span>
-        <span
-          class="font-600 tabular-nums text-black dark:text-white"
-          :style="{ fontSize: `${centerFontSize}px`, lineHeight: 1.15 }"
+        <CellLayer
+          v-if="ready"
+          :layer="cellSource"
+          :size="size"
+          :pitch="pitch"
+          :cell-size="cellSize"
+          :active-index="activeIndex"
+          :animated="animated"
+        />
+
+        <div
+          v-if="ready && (showCenter || !hasData)"
+          :class="pieChartCenterStyles()"
+          aria-hidden="true"
         >
-          {{ centerValue }}
-        </span>
-        <span
-          class="text-xs tabular-nums text-gray-500 dark:text-gray-600"
-          :class="activeSlice ? '' : 'invisible'"
+          <slot
+            v-if="hasData"
+            name="center"
+            :slice="activeSlice"
+            :total="visibleTotal"
+          >
+            <span class="text-xs text-muted-foreground">
+              {{ centerCaption }}
+            </span>
+            <span
+              class="font-600 text-foreground tabular-nums"
+              :style="{ fontSize: `${centerFontSize}px`, lineHeight: 1.15 }"
+            >
+              {{ centerValue }}
+            </span>
+            <span
+              class="text-xs text-muted-foreground tabular-nums"
+              :class="activeSlice ? '' : 'invisible'"
+            >
+              {{ activeSlice?.formattedShare ?? "–" }}
+            </span>
+          </slot>
+          <slot v-else name="empty">
+            <span class="text-xs text-muted-foreground">{{ t.noData }}</span>
+          </slot>
+        </div>
+
+        <div
+          v-if="interactive && ready"
+          ref="slicesRef"
+          role="group"
+          :aria-label="t.slices"
+          @keydown="handleSlicesKeydown"
+          @focusout="handleSlicesFocusOut"
         >
-          {{ activeSlice?.shareLabel ?? "–" }}
-        </span>
+          <span
+            v-for="slice in visibleSlices"
+            :key="slice.index"
+            data-roving-item
+            role="img"
+            tabindex="-1"
+            :aria-label="sliceLabel(slice)"
+            class="sr-only"
+            @focus="handleSliceFocus(slice.index)"
+          />
+        </div>
       </div>
     </div>
 
     <ul
-      v-if="props.legend && slices.length"
-      class="flex flex-wrap justify-center gap-x-4 gap-y-1.5"
-      aria-hidden="true"
+      v-if="showLegend"
+      :aria-label="t.legend"
+      :class="pieChartLegendStyles()"
     >
-      <li
-        v-for="slice in slices"
-        :key="slice.index"
-        class="flex items-center gap-1.5 text-xs transition-opacity duration-150"
-        :class="isDimmed(slice.index) ? 'opacity-40' : ''"
-        @pointerenter="handleLegendEnter(slice.index)"
-        @pointerdown="handleLegendEnter(slice.index)"
-        @pointerleave="handlePointerLeave"
-      >
-        <span
-          class="size-2 shrink-0"
-          :class="slice.swatchClass"
-          :style="slice.swatchStyle"
-        />
-        <span class="text-gray-600 dark:text-gray-500">{{ slice.label }}</span>
-        <span class="font-500 tabular-nums text-black dark:text-white">
-          {{ slice.shareLabel }}
-        </span>
+      <li v-for="slice in slices" :key="slice.index">
+        <button
+          type="button"
+          :class="pieChartLegendItemStyles({ dimmed: isDimmed(slice.index) })"
+          :aria-pressed="!slice.hidden"
+          :data-state="slice.hidden ? 'off' : 'on'"
+          @click="toggleSlice(slice.label)"
+          @pointerenter="handleLegendEnter(slice)"
+          @pointerleave="clearHover"
+          @focus="handleLegendEnter(slice)"
+          @blur="clearHover"
+        >
+          <slot name="legendItem" :slice="slice">
+            <span
+              :class="pieChartSwatchStyles({ hidden: slice.hidden })"
+              :style="{
+                borderColor: slice.color,
+                backgroundColor: slice.hidden ? undefined : slice.color,
+              }"
+            />
+            <span>{{ slice.label }}</span>
+            <template v-if="!slice.hidden">{{ " " }}</template>
+            <span
+              v-if="!slice.hidden"
+              class="font-500 text-foreground tabular-nums"
+            >
+              {{ slice.formattedShare }}
+            </span>
+          </slot>
+        </button>
       </li>
     </ul>
 
-    <span v-if="props.interactive" class="sr-only" aria-live="polite">
-      {{ announcement }}
-    </span>
-  </div>
+    <table v-if="tableSlices.length" class="sr-only">
+      <caption>
+        {{
+          t.label
+        }}
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">{{ t.labelHeader }}</th>
+          <th scope="col">{{ t.valueHeader }}</th>
+          <th scope="col">{{ t.shareHeader }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="slice in tableSlices" :key="slice.index">
+          <th scope="row">{{ slice.label }}</th>
+          <td>{{ slice.formattedValue }}</td>
+          <td>{{ slice.formattedShare }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </figure>
 </template>
 
 <script setup lang="ts">
-  import { computed, onMounted, onUnmounted, ref, watch } from "vue";
-  import type { MtPieChartProps } from "./PieChart.types";
-
-  type Paint = { fill?: string; className?: string };
+  import {
+    computed,
+    defineComponent,
+    h,
+    onMounted,
+    onUnmounted,
+    ref,
+    useId,
+    watch,
+    type CSSProperties,
+    type PropType,
+    type ShallowRef,
+  } from "vue";
+  import {
+    formatMessage,
+    resolveChartColor,
+    useChartFormat,
+    useElementSize,
+    useForwardedAttrs,
+    useMessages,
+    useRovingFocus,
+    useStaggeredCells,
+  } from "~/composables";
+  import type {
+    MtPieChartProps,
+    MtPieChartSlice,
+    MtPieChartSlots,
+  } from "./PieChart.types";
+  import { PIE_CHART_MESSAGES } from "./PieChart.messages";
+  import {
+    pieChartAreaStyles,
+    pieChartCenterStyles,
+    pieChartLegendItemStyles,
+    pieChartLegendStyles,
+    pieChartRingStyles,
+    pieChartStyles,
+    pieChartSwatchStyles,
+  } from "./PieChart.styles";
 
   type RingCell = {
     key: string;
     seed: number;
+    band: number;
     turn: number;
     radius: number;
   };
 
-  type Cell = RingCell & Paint & { slice: number | null; filled: boolean };
+  type Band = { offset: number; count: number };
 
-  type Slice = {
-    index: number;
-    label: string;
-    value: number;
-    share: number;
-    end: number;
-    shareLabel: string;
-    swatchClass?: string;
-    swatchStyle?: { backgroundColor: string };
+  type Cell = RingCell & {
+    slice: number | null;
+    filled: boolean;
+    fill?: string;
+    delay: number;
   };
 
-  type Unit = { divisor: number; suffix: string };
-
-  type Batch = { timer: ReturnType<typeof setTimeout>; tasks: (() => void)[] };
+  type Slice = MtPieChartSlice & { end: number };
 
   const GAP = 3;
   const MIN_RESOLUTION = 7;
   const MAX_THICKNESS_RATIO = 0.35;
   const HIT_TOLERANCE = 0.5;
+  const TINY_SHARE = 0.005;
 
   const HIDDEN_SCALE = 0.3;
-  const DIMMED_SCALE = 0.55;
 
-  const DISSOLVE_DURATION = 0.6;
-  const POP_TRANSITION = "transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1)";
-  const FADE_TRANSITION = "opacity 0.18s ease-out";
+  const DISSOLVE_BUDGET = 0.6;
+  const FADE_DURATION = 0.18;
+  const POP_DURATION = 0.28;
+  const POP_EASING = "cubic-bezier(0.34, 1.56, 0.64, 1)";
 
   const CENTER_MIN_SIZE = 56;
   const CENTER_FONT_RATIO = 0.22;
   const CENTER_FONT_MIN = 14;
   const CENTER_FONT_MAX = 40;
 
-  const UNITS: Unit[] = [
-    { divisor: 1e9, suffix: "B" },
-    { divisor: 1e6, suffix: "M" },
-    { divisor: 1e3, suffix: "k" },
-  ];
-
-  const PALETTE = [
-    { fill: "fill-black dark:fill-white", swatch: "bg-black dark:bg-white" },
-    {
-      fill: "fill-gray-500 dark:fill-gray-600",
-      swatch: "bg-gray-500 dark:bg-gray-600",
-    },
-    {
-      fill: "fill-gray-700 dark:fill-gray-400",
-      swatch: "bg-gray-700 dark:bg-gray-400",
-    },
-    {
-      fill: "fill-gray-400 dark:fill-gray-700",
-      swatch: "bg-gray-400 dark:bg-gray-700",
-    },
-    {
-      fill: "fill-gray-600 dark:fill-gray-500",
-      swatch: "bg-gray-600 dark:bg-gray-500",
-    },
-  ];
-
   const props = withDefaults(defineProps<MtPieChartProps>(), {
+    variant: "donut",
     resolution: 27,
     thickness: 5,
-    total: "Total",
-    legend: true,
-    animate: true,
-    interactive: true,
+    fit: "width",
   });
 
-  const rootRef = ref<HTMLElement | null>(null);
-  const ringRef = ref<HTMLElement | null>(null);
+  defineOptions({
+    inheritAttrs: false,
+  });
 
-  const size = ref(0);
+  defineSlots<MtPieChartSlots>();
+
+  const hidden = defineModel<string[]>("hidden", { default: () => [] });
+
+  const { rootClass, rootStyle, attrs } = useForwardedAttrs();
+
+  const t = useMessages("pieChart", PIE_CHART_MESSAGES, () => ({
+    label: props.label,
+    totalLabel: props.totalLabel,
+  }));
+
+  const { formatValue, formatShare } = useChartFormat(() => props.format);
+
+  const descriptionId = `matcha-pie-chart-description-${useId()}`;
+
+  const areaRef = ref<HTMLElement | null>(null);
+  const ringRef = ref<HTMLElement | null>(null);
+  const slicesRef = ref<HTMLElement | null>(null);
+
+  const { width: areaWidth, height: areaHeight } = useElementSize(areaRef);
+
+  const roving = useRovingFocus(slicesRef, {
+    orientation: "both",
+    loop: false,
+  });
+
+  const interactive = computed(() => !props.static);
 
   const hoveredSlice = ref<number | null>(null);
   const focusedSlice = ref<number | null>(null);
-
-  const cells = ref<Cell[]>([]);
 
   const clamp = (value: number, min: number, max: number) =>
     Math.max(min, Math.min(max, value));
@@ -206,49 +272,44 @@
     return x - Math.floor(x);
   };
 
-  const unitFor = (value: number): Unit =>
-    UNITS.find((unit) => value >= unit.divisor) ?? { divisor: 1, suffix: "" };
+  const size = computed(() =>
+    Math.floor(Math.min(areaWidth.value, areaHeight.value)),
+  );
 
-  const compact = (value: number) => {
-    const { divisor, suffix } = unitFor(value);
-    const scaled = value / divisor;
-    const text =
-      Number.isInteger(scaled) || Math.abs(scaled) >= 100
-        ? String(Math.round(scaled))
-        : scaled.toFixed(1).replace(/\.0$/, "");
+  const ringStyle = computed<CSSProperties>(() => {
+    const length = size.value > 0 ? `${size.value}px` : "100%";
+    return { width: length, height: length };
+  });
 
-    return `${text}${suffix}`;
+  const formatSliceShare = (share: number) => {
+    if (share > 0 && share < TINY_SHARE) {
+      return formatMessage(t.value.lessThanShare, {
+        share: formatShare(0.01),
+      });
+    }
+
+    return formatShare(share);
   };
 
-  const formatValue = (value: number) =>
-    props.format ? props.format(value) : compact(value);
+  const isHidden = (label: string) => hidden.value.includes(label);
 
-  const formatShare = (share: number) => {
-    if (share > 0 && share < 0.005) return "<1%";
-    return `${Math.round(share * 100)}%`;
-  };
-
-  const swatchOf = (index: number, color?: string) => {
-    if (color) return { swatchStyle: { backgroundColor: color } };
-    return { swatchClass: PALETTE[index % PALETTE.length]!.swatch };
-  };
-
-  const paintOf = (index: number): Paint => {
-    const color = props.data[index]?.color;
-    if (color) return { fill: color };
-    return { className: PALETTE[index % PALETTE.length]!.fill };
-  };
-
-  const total = computed(() =>
-    props.data.reduce((sum, entry) => sum + Math.max(0, entry.value), 0),
+  const visibleTotal = computed(() =>
+    props.data.reduce(
+      (sum, entry) =>
+        isHidden(entry.label) ? sum : sum + Math.max(0, entry.value),
+      0,
+    ),
   );
 
   const slices = computed<Slice[]>(() => {
     let end = 0;
 
     return props.data.map((entry, index) => {
+      const sliceHidden = isHidden(entry.label);
       const value = Math.max(0, entry.value);
-      const share = total.value ? value / total.value : 0;
+      const share =
+        !sliceHidden && visibleTotal.value ? value / visibleTotal.value : 0;
+
       end += share;
 
       return {
@@ -257,8 +318,10 @@
         value,
         share,
         end,
-        shareLabel: formatShare(share),
-        ...swatchOf(index, entry.color),
+        formattedValue: formatValue(value),
+        formattedShare: sliceHidden ? "" : formatSliceShare(share),
+        color: resolveChartColor(entry.color, index),
+        hidden: sliceHidden,
       };
     });
   });
@@ -267,58 +330,118 @@
     slices.value.filter((slice) => slice.share > 0),
   );
 
+  const tableSlices = computed(() =>
+    slices.value.filter((slice) => !slice.hidden),
+  );
+
+  const hasData = computed(() => visibleSlices.value.length > 0);
+
   const sliceAtTurn = (turn: number) =>
     visibleSlices.value.find((slice) => turn < slice.end) ??
-    visibleSlices.value[visibleSlices.value.length - 1];
+    visibleSlices.value[visibleSlices.value.length - 1]!;
 
   const resolution = computed(() =>
     Math.max(MIN_RESOLUTION, Math.floor(props.resolution)),
   );
 
-  const thickness = computed(() =>
-    clamp(
+  const outerRadius = computed(() => resolution.value / 2);
+
+  const thickness = computed(() => {
+    if (props.variant === "pie") return Math.ceil(outerRadius.value - 0.5);
+
+    return clamp(
       Math.round(props.thickness),
       1,
       Math.floor(resolution.value * MAX_THICKNESS_RATIO),
-    ),
-  );
+    );
+  });
 
-  const outerRadius = computed(() => resolution.value / 2);
   const innerRadius = computed(() => outerRadius.value - thickness.value);
 
   const turnOf = (dx: number, dy: number) =>
     (Math.atan2(dx, -dy) / (2 * Math.PI) + 1) % 1;
 
   const ring = computed(() => {
-    const list: RingCell[] = [];
+    const ringCells: RingCell[] = [];
+    const bands: Band[] = [];
 
     for (let band = 0; band < thickness.value; band++) {
       const radius = outerRadius.value - 0.5 - band;
       const count = Math.floor(2 * Math.PI * radius);
 
+      bands.push({ offset: ringCells.length, count });
+
       for (let step = 0; step < count; step++) {
-        list.push({
+        ringCells.push({
           key: `${band}-${step}`,
-          seed: list.length + 1,
+          seed: ringCells.length + 1,
+          band,
           turn: (step + 0.5) / count,
           radius,
         });
       }
     }
 
-    return list;
+    return { cells: ringCells, bands };
   });
+
+  const searchOrder = (count: number) => {
+    const offsets = [0];
+
+    for (let distance = 1; distance <= count / 2; distance++) {
+      offsets.push(distance, -distance);
+    }
+
+    return offsets;
+  };
+
+  const assignSlices = (): (number | null)[] => {
+    const { cells: ringCells, bands } = ring.value;
+
+    if (!hasData.value) return ringCells.map(() => null);
+
+    const assignment = ringCells.map((cell) => sliceAtTurn(cell.turn).index);
+    const counts = new Map<number, number>();
+
+    assignment.forEach((index) => {
+      counts.set(index, (counts.get(index) ?? 0) + 1);
+    });
+
+    const claimed = new Set<number>();
+    const missing = visibleSlices.value.filter(
+      (slice) => !counts.has(slice.index),
+    );
+
+    missing.forEach((slice) => {
+      const middle = slice.end - slice.share / 2;
+
+      bands.forEach(({ offset, count }) => {
+        const center = Math.round(middle * count - 0.5);
+
+        const position = searchOrder(count)
+          .map((distance) => offset + ((center + distance + count) % count))
+          .find(
+            (candidate) =>
+              !claimed.has(candidate) &&
+              (counts.get(assignment[candidate]!) ?? 0) > 1,
+          );
+
+        if (position === undefined) return;
+
+        const owner = assignment[position]!;
+
+        counts.set(owner, counts.get(owner)! - 1);
+        counts.set(slice.index, (counts.get(slice.index) ?? 0) + 1);
+        assignment[position] = slice.index;
+        claimed.add(position);
+      });
+    });
+
+    return assignment;
+  };
 
   const pitch = computed(() => size.value / resolution.value);
   const cellSize = computed(() => Math.max(1, pitch.value - GAP));
-
-  const cellTransform = ({ turn, radius }: RingCell) => {
-    const angle = turn * 2 * Math.PI;
-    const x = size.value / 2 + Math.sin(angle) * radius * pitch.value;
-    const y = size.value / 2 - Math.cos(angle) * radius * pitch.value;
-
-    return `translate(${x} ${y}) rotate(${turn * 360})`;
-  };
 
   const ready = computed(() => size.value > 0);
 
@@ -335,7 +458,7 @@
   );
 
   const activeIndex = computed(() => {
-    if (!props.interactive) return null;
+    if (!interactive.value) return null;
 
     const index = hoveredSlice.value ?? focusedSlice.value;
     return index !== null && slices.value[index]?.share ? index : null;
@@ -348,52 +471,175 @@
   const isDimmed = (index: number | null) =>
     activeIndex.value !== null && index !== activeIndex.value;
 
-  const cellTransition = computed(() =>
-    props.animate ? `${FADE_TRANSITION}, ${POP_TRANSITION}` : "none",
-  );
+  const { cells, animated, update } = useStaggeredCells<Cell>({
+    shape: () => `${resolution.value}/${thickness.value}`,
+    create: () =>
+      ring.value.cells.map((cell) => ({
+        ...cell,
+        slice: null,
+        filled: false,
+        delay: 0,
+      })),
+    disabled: () => props.disableAnimation,
+  });
 
-  const cellStyle = (cell: Cell) => {
-    const scale = !cell.filled
-      ? HIDDEN_SCALE
-      : isDimmed(cell.slice)
-        ? DIMMED_SCALE
-        : 1;
+  const syncCells = () => {
+    if (!ready.value) return;
 
-    return {
-      opacity: cell.filled ? 1 : 0,
-      transform: `scale(${scale})`,
-      transition: cellTransition.value,
-    };
+    const assignment = assignSlices();
+
+    update((list) => {
+      list.forEach((cell, position) => {
+        const index = assignment[position] ?? null;
+        const filled = index !== null;
+        const fill = index === null ? cell.fill : slices.value[index]!.color;
+
+        const unchanged =
+          filled === cell.filled && index === cell.slice && fill === cell.fill;
+
+        if (unchanged) return;
+
+        cell.delay = noise(cell.seed) * DISSOLVE_BUDGET;
+        cell.filled = filled;
+        cell.slice = index;
+        cell.fill = fill;
+      });
+    });
   };
 
-  const centerCaption = computed(() => activeSlice.value?.label ?? props.total);
+  watch([slices, ring, ready], syncCells, { immediate: true, flush: "post" });
 
-  const centerValue = computed(() =>
-    formatValue(activeSlice.value?.value ?? total.value),
+  const cellSource = { cells };
+
+  const CellLayer = defineComponent({
+    name: "MtPieChartCells",
+    props: {
+      layer: {
+        type: Object as PropType<{ cells: Readonly<ShallowRef<Cell[]>> }>,
+        required: true,
+      },
+      size: { type: Number, required: true },
+      pitch: { type: Number, required: true },
+      cellSize: { type: Number, required: true },
+      activeIndex: { type: Number as PropType<number | null>, default: null },
+      animated: { type: Boolean, default: false },
+    },
+    setup(layerProps) {
+      const transforms = computed(() => {
+        const center = layerProps.size / 2;
+
+        return layerProps.layer.cells.value.map(({ turn, radius }) => {
+          const angle = turn * 2 * Math.PI;
+          const x = center + Math.sin(angle) * radius * layerProps.pitch;
+          const y = center - Math.cos(angle) * radius * layerProps.pitch;
+
+          return `translate(${x} ${y}) rotate(${turn * 360})`;
+        });
+      });
+
+      const cellStyle = (cell: Cell): CSSProperties => ({
+        fill: cell.fill,
+        opacity: cell.filled ? 1 : 0,
+        scale: cell.filled ? 1 : HIDDEN_SCALE,
+        animationDelay: layerProps.animated ? `${cell.delay}s` : undefined,
+        transition: layerProps.animated
+          ? [
+              `opacity ${FADE_DURATION}s ease-out ${cell.delay}s`,
+              `scale ${POP_DURATION}s ${POP_EASING} ${cell.delay}s`,
+              `fill 0s linear ${cell.delay}s`,
+              `transform ${POP_DURATION}s ${POP_EASING}`,
+            ].join(", ")
+          : "none",
+      });
+
+      const cellStyles = computed(() =>
+        layerProps.layer.cells.value.map(cellStyle),
+      );
+
+      const cellClass = (cell: Cell) => {
+        const dimmed =
+          layerProps.activeIndex !== null &&
+          cell.slice !== layerProps.activeIndex;
+
+        return [
+          "matcha-pie-chart-cell",
+          layerProps.animated && "matcha-pie-chart-cell-in",
+          dimmed && "matcha-pie-chart-cell-dimmed",
+        ];
+      };
+
+      return () => {
+        const { size: length, cellSize: side } = layerProps;
+        const half = -side / 2;
+        const list = layerProps.layer.cells.value;
+        const geometry = transforms.value;
+        const styles = cellStyles.value;
+
+        return h(
+          "svg",
+          {
+            width: length,
+            height: length,
+            viewBox: `0 0 ${length} ${length}`,
+            "aria-hidden": "true",
+            class: "pointer-events-none block select-none",
+          },
+          list.map((cell, index) =>
+            h("g", { key: cell.key, transform: geometry[index] }, [
+              h("rect", {
+                x: half,
+                y: half,
+                width: side,
+                height: side,
+                class: "fill-muted",
+              }),
+              h("rect", {
+                x: half,
+                y: half,
+                width: side,
+                height: side,
+                class: cellClass(cell),
+                style: styles[index],
+              }),
+            ]),
+          ),
+        );
+      };
+    },
+  });
+
+  const centerCaption = computed(
+    () => activeSlice.value?.label ?? t.value.totalLabel,
   );
 
-  const announcement = computed(() => {
-    const slice = activeSlice.value;
-    if (focusedSlice.value === null || !slice) return "";
+  const centerValue = computed(() =>
+    formatValue(activeSlice.value?.value ?? visibleTotal.value),
+  );
 
-    return `${slice.label}: ${formatValue(slice.value)}, ${slice.shareLabel}`;
+  const sliceLabel = (slice: Slice) =>
+    formatMessage(t.value.slice, {
+      label: slice.label,
+      value: slice.formattedValue,
+      share: slice.formattedShare,
+    });
+
+  const descriptionText = computed(() => {
+    if (props.description) return props.description;
+    if (!hasData.value) return t.value.noData;
+
+    return formatMessage(t.value.summary, {
+      count: visibleSlices.value.length,
+      total: formatValue(visibleTotal.value),
+    });
   });
 
-  const ariaLabel = computed(() => {
-    if (!visibleSlices.value.length) return "Pie chart, no data";
-
-    const parts = visibleSlices.value.map(
-      (slice) =>
-        `${slice.label} ${formatValue(slice.value)} (${slice.shareLabel})`,
-    );
-
-    return `Pie chart: ${parts.join(", ")}`;
-  });
+  const showLegend = computed(() => !props.hideLegend && slices.value.length);
 
   const sliceAt = (clientX: number, clientY: number) => {
     const rect = ringRef.value!.getBoundingClientRect();
-    const dx = clientX - rect.left - size.value / 2;
-    const dy = clientY - rect.top - size.value / 2;
+    const scale = rect.width / size.value || 1;
+    const dx = (clientX - rect.left - rect.width / 2) / scale;
+    const dy = (clientY - rect.top - rect.height / 2) / scale;
     const distance = Math.hypot(dx, dy) / pitch.value;
 
     const inside =
@@ -401,28 +647,18 @@
       distance <= outerRadius.value + HIT_TOLERANCE;
 
     if (!inside) return null;
-    return sliceAtTurn(turnOf(dx, dy))?.index ?? null;
-  };
 
-  const stepSlice = (key: string, from: number | null) => {
-    const indexes = visibleSlices.value.map((slice) => slice.index);
-    const position = from === null ? -1 : indexes.indexOf(from);
-    const last = indexes.length - 1;
+    const band = clamp(
+      Math.floor(outerRadius.value - distance),
+      0,
+      thickness.value - 1,
+    );
+    const { offset, count } = ring.value.bands[band]!;
 
-    switch (key) {
-      case "ArrowRight":
-      case "ArrowDown":
-        return indexes[position >= last ? 0 : position + 1];
-      case "ArrowLeft":
-      case "ArrowUp":
-        return indexes[position <= 0 ? last : position - 1];
-      case "Home":
-        return indexes[0];
-      case "End":
-        return indexes[last];
-      default:
-        return undefined;
-    }
+    if (!count) return null;
+
+    const step = Math.min(count - 1, Math.floor(turnOf(dx, dy) * count));
+    return cells.value[offset + step]?.slice ?? null;
   };
 
   const clearHover = () => {
@@ -430,6 +666,7 @@
   };
 
   const handlePointerMove = (event: PointerEvent) => {
+    if (!interactive.value || !ready.value) return;
     hoveredSlice.value = sliceAt(event.clientX, event.clientY);
   };
 
@@ -442,140 +679,88 @@
     if (event.pointerType !== "touch") clearHover();
   };
 
-  const handleLegendEnter = (index: number) => {
+  const handleLegendEnter = (slice: Slice) => {
+    if (!interactive.value) return;
+
     focusedSlice.value = null;
-    hoveredSlice.value = index;
+    hoveredSlice.value = slice.share > 0 ? slice.index : null;
   };
 
   const handleOutsidePointerDown = (event: PointerEvent) => {
-    if (!rootRef.value?.contains(event.target as Node)) clearHover();
+    if (!areaRef.value?.parentElement?.contains(event.target as Node))
+      clearHover();
   };
 
-  const handleFocus = (event: FocusEvent) => {
-    if (!(event.target as HTMLElement).matches(":focus-visible")) return;
-    focusedSlice.value ??= visibleSlices.value[0]?.index ?? null;
+  const handleSliceFocus = (index: number) => {
+    focusedSlice.value = index;
   };
 
-  const handleBlur = () => {
-    focusedSlice.value = null;
+  const handleSlicesFocusOut = (event: FocusEvent) => {
+    if (!slicesRef.value?.contains(event.relatedTarget as Node | null))
+      focusedSlice.value = null;
   };
 
-  const handleKeydown = (event: KeyboardEvent) => {
+  const handleSlicesKeydown = (event: KeyboardEvent) => {
     if (event.key === "Escape") {
       clearHover();
       focusedSlice.value = null;
       return;
     }
 
-    if (!visibleSlices.value.length) return;
+    roving.onKeydown(event);
 
-    const target = stepSlice(event.key, activeIndex.value);
-    if (target === undefined) return;
+    if (!event.defaultPrevented) return;
 
-    event.preventDefault();
+    const position = roving
+      .getItems()
+      .indexOf(document.activeElement as HTMLElement);
+
     clearHover();
-    focusedSlice.value = target;
+    focusedSlice.value = visibleSlices.value[position]?.index ?? null;
   };
 
-  const batches = new Map<number, Batch>();
-  let cellsShape = "";
-
-  const schedule = (delay: number, task: () => void) => {
-    const batch = batches.get(delay);
-
-    if (batch) {
-      batch.tasks.push(task);
-      return;
-    }
-
-    batches.set(delay, {
-      tasks: [task],
-      timer: setTimeout(() => {
-        batches.get(delay)?.tasks.forEach((run) => run());
-        batches.delete(delay);
-      }, delay),
-    });
+  const toggleSlice = (label: string) => {
+    hidden.value = isHidden(label)
+      ? hidden.value.filter((entry) => entry !== label)
+      : [...hidden.value, label];
   };
 
-  const cancelBatches = () => {
-    batches.forEach(({ timer }) => clearTimeout(timer));
-    batches.clear();
-  };
-
-  const flushBatches = () => {
-    const tasks = [...batches.values()].flatMap((batch) => batch.tasks);
-
-    cancelBatches();
-    tasks.forEach((run) => run());
-  };
-
-  const ensureCells = () => {
-    const shape = `${resolution.value}/${thickness.value}`;
-    if (shape === cellsShape) return;
-    cellsShape = shape;
-
-    cells.value = ring.value.map((cell) => ({
-      ...cell,
-      slice: null,
-      filled: false,
-      className: PALETTE[0]!.fill,
-    }));
-  };
-
-  const syncCells = () => {
-    flushBatches();
-    ensureCells();
-
-    if (!ready.value) return;
-
-    cells.value.forEach((cell) => {
-      const slice = total.value ? sliceAtTurn(cell.turn) : undefined;
-      const index = slice?.index ?? null;
-      const filled = index !== null;
-      const { fill, className } = index !== null ? paintOf(index) : cell;
-
-      const unchanged =
-        filled === cell.filled &&
-        index === cell.slice &&
-        fill === cell.fill &&
-        className === cell.className;
-
-      if (unchanged) return;
-
-      const apply = () =>
-        Object.assign(cell, { filled, slice: index, fill, className });
-
-      const delay = props.animate
-        ? Math.round(noise(cell.seed) * DISSOLVE_DURATION * 1000)
-        : 0;
-
-      if (delay > 0) schedule(delay, apply);
-      else apply();
-    });
-  };
-
-  watch([slices, ring, () => props.animate, ready], syncCells, {
-    immediate: true,
-    flush: "post",
-  });
-
-  let observer: ResizeObserver | null = null;
-
-  const measure = () => {
-    if (!ringRef.value) return;
-    size.value = ringRef.value.getBoundingClientRect().width;
-  };
+  watch(
+    () => props.data,
+    (entries) => {
+      if (import.meta.dev && entries.some((entry) => entry.value < 0))
+        console.warn("[MtPieChart] Negative values are drawn as 0.");
+    },
+    { immediate: true },
+  );
 
   onMounted(() => {
-    observer = new ResizeObserver(measure);
-    if (ringRef.value) observer.observe(ringRef.value);
-
     document.addEventListener("pointerdown", handleOutsidePointerDown);
   });
 
   onUnmounted(() => {
-    observer?.disconnect();
     document.removeEventListener("pointerdown", handleOutsidePointerDown);
-    cancelBatches();
   });
 </script>
+
+<style>
+  .matcha-pie-chart-cell {
+    transform: scale(1);
+  }
+
+  .matcha-pie-chart-cell-dimmed {
+    transform: scale(0.55);
+  }
+
+  .matcha-pie-chart-cell-in {
+    animation: matcha-pie-chart-cell-in 0.28s cubic-bezier(0.34, 1.56, 0.64, 1)
+      backwards;
+  }
+
+  @keyframes matcha-pie-chart-cell-in {
+    from {
+      opacity: 0;
+      scale: 0.3;
+    }
+  }
+</style>

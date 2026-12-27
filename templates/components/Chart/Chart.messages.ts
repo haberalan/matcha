@@ -1,0 +1,15 @@
+export const CHART_MESSAGES = {
+  label: "Chart",
+  bar: "Bar chart",
+  line: "Line chart",
+  area: "Area chart",
+  summary: "{type} with {count} points. Series: {series}. Peak {peak}.",
+  defaultSeries: "Value",
+  point: "{label}: {values}",
+  seriesValue: "{series} {value}",
+  range: "{start} – {end}",
+  points: "Data points",
+  legend: "Legend",
+  category: "Label",
+  noData: "No data",
+};
