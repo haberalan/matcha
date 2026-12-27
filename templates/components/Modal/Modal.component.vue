@@ -3,29 +3,75 @@
     <teleport to="body">
       <animate-presence>
         <motion.div
-          v-if="open"
-          ref="rootRef"
-          :initial="{ opacity: 0 }"
-          :animate="{ opacity: 1 }"
-          :exit="{ opacity: 0 }"
-          :transition="{ duration: 0.15, ease: 'easeInOut' }"
-          :class="modalStyles($attrs.class as string)"
-          :style="{ zIndex }"
-          :[modalAttr]="''"
-          :data-matcha-modal-id="id"
+          v-if="isOpen"
+          class="fixed inset-0"
           data-matcha-overlay
-          @click.self="handleClick"
+          data-matcha-modal
+          :data-matcha-modal-id="layerId"
+          :style="{ zIndex }"
+          initial="closed"
+          animate="open"
+          exit="closed"
+          :variants="ROOT_VARIANTS"
+          :transition="TRANSITION"
         >
           <motion.div
-            class="flex w-full justify-center"
-            :initial="{ scale: 0.8 }"
-            :animate="{ scale: 1 }"
-            :exit="{ scale: 0.8 }"
-            :transition="{ duration: 0.15, ease: 'easeInOut' }"
-            @click.self="handleClick"
-          >
-            <slot />
-          </motion.div>
+            :class="modalOverlayStyles(props.overlayClass)"
+            aria-hidden="true"
+            :variants="OVERLAY_VARIANTS"
+            :transition="FADE_TRANSITION"
+          />
+          <div class="absolute inset-0 overflow-y-auto">
+            <motion.div
+              :class="modalViewportStyles()"
+              :variants="VIEWPORT_VARIANTS"
+              :transition="FADE_TRANSITION"
+            >
+              <div
+                ref="panel"
+                role="dialog"
+                aria-modal="true"
+                tabindex="-1"
+                data-state="open"
+                :aria-labelledby="hasTitle ? titleId : undefined"
+                :aria-describedby="hasDescription ? descriptionId : undefined"
+                :aria-busy="props.loading || undefined"
+                :class="modalStyles({ size: props.size }, rootClass)"
+                :style="rootStyle"
+                v-bind="attrs"
+              >
+                <div
+                  v-if="hasTitle || hasDescription"
+                  :class="modalHeaderStyles({ withClose: props.showClose })"
+                >
+                  <h2 v-if="hasTitle" :id="titleId" :class="modalTitleStyles()">
+                    <slot name="title">{{ props.title }}</slot>
+                  </h2>
+                  <p
+                    v-if="hasDescription"
+                    :id="descriptionId"
+                    :class="modalDescriptionStyles()"
+                  >
+                    <slot name="description">{{ props.description }}</slot>
+                  </p>
+                </div>
+                <slot v-bind="slotProps" />
+                <div v-if="slots.footer" :class="modalFooterStyles()">
+                  <slot name="footer" v-bind="slotProps" />
+                </div>
+                <button
+                  v-if="props.showClose"
+                  type="button"
+                  :class="modalCloseStyles()"
+                  :aria-label="t.close"
+                  :disabled="props.loading"
+                  @click="close"
+                >
+                  <mt-icon name="close" class="size-4" />
+                </button>
+              </div>
+            </motion.div>
+          </div>
         </motion.div>
       </animate-presence>
     </teleport>
@@ -33,79 +79,88 @@
 </template>
 
 <script setup lang="ts">
-  import type { MtModalProps } from "./Modal.types";
-  import { modalStyles } from "./Modal.styles";
   import { AnimatePresence, motion } from "motion-v";
   import {
-    useModalLayer,
+    useDialog,
+    useForwardedAttrs,
     useGpuAcceleration,
-    MODAL_ATTR,
-    getTopModalEl,
+    useMessages,
   } from "~/composables";
+  import { MtIcon } from "../Icon";
+  import { MODAL_MESSAGES } from "./Modal.messages";
+  import type {
+    MtModalEmits,
+    MtModalProps,
+    MtModalSlotProps,
+    MtModalSlots,
+  } from "./Modal.types";
+  import {
+    modalCloseStyles,
+    modalDescriptionStyles,
+    modalFooterStyles,
+    modalHeaderStyles,
+    modalOverlayStyles,
+    modalStyles,
+    modalTitleStyles,
+    modalViewportStyles,
+  } from "./Modal.styles";
 
-  const props = defineProps<MtModalProps>();
+  const props = withDefaults(defineProps<MtModalProps>(), {
+    size: "md",
+  });
+
+  const emit = defineEmits<MtModalEmits>();
+
+  const slots = defineSlots<MtModalSlots>();
+
+  const open = defineModel<boolean>("open", { default: false });
 
   defineOptions({
     inheritAttrs: false,
   });
 
-  const open = defineModel<boolean>();
+  const ROOT_VARIANTS = { open: {}, closed: {} };
 
-  const rootRef = ref<HTMLElement>();
+  const OVERLAY_VARIANTS = {
+    open: { opacity: 1 },
+    closed: { opacity: 0 },
+  };
 
-  const {
-    id,
-    zIndex,
-    isTopModal,
-    open: openLayer,
-    close: closeLayer,
-  } = useModalLayer();
+  const VIEWPORT_VARIANTS = {
+    open: { scale: 1, opacity: 1 },
+    closed: { scale: 0.95, opacity: 0 },
+  };
+
+  const TRANSITION = { duration: 0.15, ease: "easeInOut" } as const;
+
+  const FADE_TRANSITION = { ...TRANSITION, repeatType: "mirror" } as const;
+
+  const { rootClass, rootStyle, attrs } = useForwardedAttrs();
+
+  const t = useMessages("modal", MODAL_MESSAGES, () => ({
+    close: props.closeLabel,
+  }));
+
+  const panelRef = useTemplateRef<HTMLElement>("panel");
+
+  const { layerId, zIndex, isOpen, titleId, descriptionId, close } = useDialog({
+    open,
+    content: panelRef,
+    dismissible: () => !props.persistent && !props.loading,
+    onPointerDownOutside: (event) => emit("pointerDownOutside", event),
+  });
 
   useGpuAcceleration();
 
-  const modalAttr = computed(() => (open.value ? MODAL_ATTR : null));
+  const hasTitle = computed(() => Boolean(props.title || slots.title));
 
-  const handleClick = () => {
-    if (props.persistent || props.loading) return;
-
-    open.value = false;
-  };
-
-  const handleKeyDown = (e: KeyboardEvent) => {
-    if (!isTopModal.value) return;
-
-    if (e.key === "Escape") {
-      handleClick();
-      return;
-    }
-    if (e.key === "Enter") {
-      const target = e.target as HTMLElement;
-      if (target.tagName === "TEXTAREA" || target.tagName === "BUTTON") return;
-      const form =
-        rootRef.value?.querySelector("form") ??
-        getTopModalEl()?.querySelector("form");
-      form?.requestSubmit();
-    }
-  };
-
-  watch(
-    open,
-    (isOpen) => {
-      if (import.meta.server) return;
-
-      if (isOpen) {
-        openLayer();
-        window.addEventListener("keydown", handleKeyDown);
-      } else {
-        closeLayer();
-        window.removeEventListener("keydown", handleKeyDown);
-      }
-    },
-    { immediate: true },
+  const hasDescription = computed(() =>
+    Boolean(props.description || slots.description),
   );
 
-  onUnmounted(() => {
-    window.removeEventListener("keydown", handleKeyDown);
-    closeLayer();
-  });
+  const slotProps = computed<MtModalSlotProps>(() => ({
+    close,
+    titleId,
+    descriptionId,
+  }));
 </script>
