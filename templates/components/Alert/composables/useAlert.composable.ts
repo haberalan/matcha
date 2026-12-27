@@ -1,17 +1,27 @@
-import type { MtAlertItemProps } from "../Alert.types";
+import {
+  createNotificationQueue,
+  type MtNotificationQueue,
+} from "~/composables";
+import type { MtAlertApi, MtAlertEntry } from "../Alert.types";
 
-export const useAlert = () => {
-  const push = inject("push-alert") as (
-    alert: Omit<MtAlertItemProps, "id">
-  ) => void;
+export const ALERT_DURATION = 8000;
 
-  const close = inject("close-alert") as (id: string) => void;
+let clientQueue: MtNotificationQueue<MtAlertEntry> | null = null;
 
-  if (!push || !close)
-    throw new Error("useAlert composable must be used inside alert provider.");
+export const getAlertQueue = () => {
+  if (typeof window === "undefined") return null;
 
-  return {
-    push,
-    close,
-  };
+  clientQueue ??= createNotificationQueue<MtAlertEntry>(
+    "alert",
+    ALERT_DURATION,
+  );
+
+  return clientQueue;
 };
+
+export const useAlert = (): MtAlertApi => ({
+  push: (alert) => getAlertQueue()?.push(alert) ?? "",
+  update: (id, patch) => getAlertQueue()?.update(id, patch),
+  close: (id) => getAlertQueue()?.close(id),
+  clear: () => getAlertQueue()?.clear(),
+});

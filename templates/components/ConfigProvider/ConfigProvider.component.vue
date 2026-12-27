@@ -1,5 +1,5 @@
 <template>
-  <motion-config :reduce-motion="config.reducedMotion.value">
+  <motion-config :reduced-motion="config.reducedMotion.value">
     <slot />
   </motion-config>
 </template>

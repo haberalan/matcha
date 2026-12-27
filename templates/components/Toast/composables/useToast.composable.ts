@@ -1,17 +1,27 @@
-import type { MtToastItemProps } from "../Toast.types";
+import {
+  createNotificationQueue,
+  type MtNotificationQueue,
+} from "~/composables";
+import type { MtToastApi, MtToastEntry } from "../Toast.types";
 
-export const useToast = () => {
-  const push = inject("push-toast") as (
-    Toast: Omit<MtToastItemProps, "id">
-  ) => void;
+export const TOAST_DURATION = 8000;
 
-  const close = inject("close-toast") as (id: string) => void;
+let clientQueue: MtNotificationQueue<MtToastEntry> | null = null;
 
-  if (!push || !close)
-    throw new Error("useToast composable must be used inside Toast provider.");
+export const getToastQueue = () => {
+  if (typeof window === "undefined") return null;
 
-  return {
-    push,
-    close,
-  };
+  clientQueue ??= createNotificationQueue<MtToastEntry>(
+    "toast",
+    TOAST_DURATION,
+  );
+
+  return clientQueue;
 };
+
+export const useToast = (): MtToastApi => ({
+  push: (toast) => getToastQueue()?.push(toast) ?? "",
+  update: (id, patch) => getToastQueue()?.update(id, patch),
+  close: (id) => getToastQueue()?.close(id),
+  clear: () => getToastQueue()?.clear(),
+});

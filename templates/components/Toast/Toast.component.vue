@@ -1,78 +1,113 @@
 <template>
-  <teleport to="body">
-    <div
-      class="pointer-events-none fixed bottom-0 right-0 z-50 w-full items-center md:bottom-2 min-h-screen flex flex-col justify-end"
-    >
-      <ul
-        class="flex flex-col items-center justify-center gap-2 px-2 py-4 md:p-0"
-        aria-live="polite"
+  <client-only>
+    <teleport to="body">
+      <section
+        v-bind="attrs"
+        :aria-label="t.region"
+        data-matcha-overlay
+        :class="toastRegionStyles(rootClass)"
+        :style="[rootStyle, { zIndex: NOTIFICATION_Z }]"
       >
-        <animate-presence :initial="false" mode="popLayout">
-          <motion.li
-            v-for="toast in toasts"
-            :key="toast.id"
-            class="pointer-events-auto w-max text-nowrap"
-            layout
-            :initial="{ opacity: 0, y: 50, scale: 0.5 }"
-            :animate="{ opacity: 1, y: 0, scale: 1 }"
-            :exit="{ opacity: 0, scale: 0.5, transition: { duration: 0.2 } }"
-            role="Toast"
+        <ol :class="toastListStyles()" v-bind="listeners">
+          <animate-presence
+            :initial="false"
+            mode="popLayout"
+            @exit-complete="onExitComplete"
           >
-            <mt-toast-item v-bind="toast" :key="toast.id" />
-          </motion.li>
-        </animate-presence>
-      </ul>
-    </div>
-  </teleport>
+            <motion.li
+              v-for="toast in items"
+              :key="toast.id"
+              layout
+              class="pointer-events-auto max-w-full"
+              :initial="{ opacity: 0, y: 50, scale: 0.5 }"
+              :animate="{ opacity: 1, y: 0, scale: 1 }"
+              :exit="exit"
+              :transition="transition"
+            >
+              <mt-toast-item
+                v-bind="toast"
+                :dismiss-label="t.dismiss"
+                @close="close(toast.id)"
+              />
+            </motion.li>
+          </animate-presence>
+        </ol>
+        <div class="sr-only" role="status">
+          <p v-for="entry in politeAnnouncements" :key="entry.id">
+            {{ entry.text }}
+          </p>
+        </div>
+        <div class="sr-only" role="alert">
+          <p v-for="entry in urgentAnnouncements" :key="entry.id">
+            {{ entry.text }}
+          </p>
+        </div>
+      </section>
+    </teleport>
+  </client-only>
   <slot />
 </template>
 
 <script setup lang="ts">
-  import type { MtToastItemProps, MtToastProps } from "./Toast.types";
-  import { motion, AnimatePresence } from "motion-v";
-  import { v4 as uuidv4 } from "uuid";
-  import { MtToastItem } from ".";
+  import { AnimatePresence, motion } from "motion-v";
+  import {
+    NOTIFICATION_Z,
+    useForwardedAttrs,
+    useMessages,
+    useNotificationRegion,
+    useShouldReduceMotion,
+  } from "~/composables";
+  import MtToastItem from "./ToastItem.component.vue";
+  import { getToastQueue, TOAST_DURATION } from "./composables";
+  import { TOAST_MESSAGES } from "./Toast.messages";
+  import type { MtToastEntry, MtToastProps, MtToastSlots } from "./Toast.types";
+  import { toastListStyles, toastRegionStyles } from "./Toast.styles";
 
-  defineProps<MtToastProps>();
+  const props = withDefaults(defineProps<MtToastProps>(), {
+    duration: TOAST_DURATION,
+  });
 
-  const toasts = ref<MtToastItemProps[]>([]);
+  defineSlots<MtToastSlots>();
 
-  const timeouts = reactive<
-    { id: string; timeout: ReturnType<typeof setTimeout> }[]
-  >([]);
+  defineOptions({
+    inheritAttrs: false,
+  });
 
-  const push = (toast: Omit<MtToastItemProps, "id">) => {
-    const id = uuidv4();
+  const { rootClass, rootStyle, attrs } = useForwardedAttrs();
 
-    toasts.value = [
-      ...toasts.value,
-      {
-        ...toast,
-        id,
-      },
-    ];
+  const t = useMessages("toast", TOAST_MESSAGES, () => ({
+    region: props.label,
+    dismiss: props.dismissLabel,
+  }));
 
-    timeouts.push({
-      id,
-      timeout: setTimeout(() => {
-        toasts.value = toasts.value.filter((a) => a.id !== id);
-      }, 8000),
-    });
-  };
+  const queue = getToastQueue();
 
-  const close = (id: string) => {
-    toasts.value = toasts.value.filter((toast) => {
-      if (toast.id === id) {
-        const timeout = timeouts.find((t) => t.id === id);
-        if (timeout) {
-          clearTimeout(timeout.timeout);
-        }
-        return false;
-      }
-      return true;
-    });
-  };
+  const {
+    items,
+    politeAnnouncements,
+    urgentAnnouncements,
+    listeners,
+    onExitComplete,
+  } = useNotificationRegion<MtToastEntry>({
+    queue,
+    duration: () => props.duration,
+    isUrgent: (toast) => toast.variant === "error",
+    describe: (toast) =>
+      [toast.title, toast.description].filter(Boolean).join(". "),
+  });
 
-  provide("push-toast", push);
-  provide("close-toast", close);
+  const shouldReduceMotion = useShouldReduceMotion();
+
+  const transition = computed(() =>
+    shouldReduceMotion.value ? { duration: 0 } : undefined,
+  );
+
+  const exit = computed(() => ({
+    opacity: 0,
+    scale: 0.5,
+    pointerEvents: "none" as const,
+    transition: { duration: shouldReduceMotion.value ? 0 : 0.2 },
+  }));
+
+  const close = (id: string) => queue?.close(id);
 </script>
