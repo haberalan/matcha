@@ -294,6 +294,17 @@
       ]
     },
     {
+      "name": "Menubar",
+      "related-components": ["Menu"],
+      "packages": [],
+      "composables": [
+        "useForwardedAttrs",
+        "useLocale",
+        "useMenu",
+        "useRovingFocus"
+      ]
+    },
+    {
       "name": "Modal",
       "related-components": ["Icon"],
       "packages": ["motion-v"],

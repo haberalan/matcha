@@ -36,6 +36,7 @@ export * from "./Label";
 export * from "./Link";
 export * from "./Loader";
 export * from "./Menu";
+export * from "./Menubar";
 export * from "./Modal";
 export * from "./NativeSelect";
 export * from "./NumberField";
