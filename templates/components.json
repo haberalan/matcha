@@ -343,7 +343,7 @@
       "name": "Scale",
       "related-components": [],
       "packages": ["motion-v"],
-      "composables": []
+      "composables": ["useConfig", "useForwardedAttrs"]
     },
     {
       "name": "SegmentedControl",
@@ -376,9 +376,15 @@
     },
     {
       "name": "Sheet",
-      "related-components": ["Scale"],
+      "related-components": ["Icon", "Modal", "Scale"],
       "packages": ["motion-v"],
-      "composables": ["useOverlayLayer", "useGpuAcceleration"]
+      "composables": [
+        "useConfig",
+        "useDialog",
+        "useForwardedAttrs",
+        "useGpuAcceleration",
+        "useMessages"
+      ]
     },
     {
       "name": "Skeleton",

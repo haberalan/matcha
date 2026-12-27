@@ -1,13 +1,31 @@
-export const useScale = () => {
-  const setScale = inject("setScale") as (val: number) => void;
+import { inject, onScopeDispose } from "vue";
+import { MATCHA_SCALE_KEY } from "../Scale.types";
 
-  const setDuration = inject("setDuration") as (val: number) => void;
+export interface UseScaleReturn {
+  acquire: () => void;
+  release: () => void;
+}
 
-  if (!setScale || !setDuration)
-    throw new Error("useScale composable must be used inside Scale provider.");
+export const useScale = (): UseScaleReturn => {
+  const context = inject(MATCHA_SCALE_KEY, null);
 
-  return {
-    setScale,
-    setDuration,
+  let isHeld = false;
+
+  const acquire = () => {
+    if (!context || isHeld) return;
+
+    isHeld = true;
+    context.acquire();
   };
+
+  const release = () => {
+    if (!context || !isHeld) return;
+
+    isHeld = false;
+    context.release();
+  };
+
+  onScopeDispose(release);
+
+  return { acquire, release };
 };
