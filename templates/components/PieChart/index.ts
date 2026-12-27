@@ -1,4 +1,19 @@
 import MtPieChart from "./PieChart.component.vue";
-import type { MtPieChartProps, MtPieChartData } from "./PieChart.types";
+import type {
+  MtPieChartData,
+  MtPieChartFit,
+  MtPieChartProps,
+  MtPieChartSlice,
+  MtPieChartSlots,
+  MtPieChartVariant,
+} from "./PieChart.types";
 
-export { MtPieChart, type MtPieChartData, type MtPieChartProps };
+export {
+  MtPieChart,
+  type MtPieChartData,
+  type MtPieChartFit,
+  type MtPieChartProps,
+  type MtPieChartSlice,
+  type MtPieChartSlots,
+  type MtPieChartVariant,
+};

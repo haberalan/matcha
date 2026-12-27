@@ -76,7 +76,15 @@
       "name": "Chart",
       "related-components": [],
       "packages": [],
-      "composables": []
+      "composables": [
+        "useChartColors",
+        "useChartFormat",
+        "useElementSize",
+        "useForwardedAttrs",
+        "useMessages",
+        "useRovingFocus",
+        "useStaggeredCells"
+      ]
     },
     {
       "name": "Checkbox",
@@ -364,7 +372,15 @@
       "name": "PieChart",
       "related-components": [],
       "packages": [],
-      "composables": []
+      "composables": [
+        "useChartColors",
+        "useChartFormat",
+        "useElementSize",
+        "useForwardedAttrs",
+        "useMessages",
+        "useRovingFocus",
+        "useStaggeredCells"
+      ]
     },
     {
       "name": "Popover",
