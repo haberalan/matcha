@@ -4,7 +4,7 @@
       "name": "Accordion",
       "related-components": ["Icon"],
       "packages": ["motion-v"],
-      "composables": []
+      "composables": ["useConfig", "useForwardedAttrs"]
     },
     {
       "name": "Alert",
@@ -71,6 +71,12 @@
       "related-components": ["Icon"],
       "packages": ["motion-v"],
       "composables": ["useConfig", "useFormField", "useForwardedAttrs"]
+    },
+    {
+      "name": "Collapsible",
+      "related-components": ["Icon"],
+      "packages": ["motion-v"],
+      "composables": ["useConfig", "useForwardedAttrs"]
     },
     {
       "name": "ColorPicker",
