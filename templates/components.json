@@ -259,6 +259,7 @@
       "related-components": ["Icon"],
       "packages": ["motion-v"],
       "composables": [
+        "useConfig",
         "useDialog",
         "useForwardedAttrs",
         "useGpuAcceleration",

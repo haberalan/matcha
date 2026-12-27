@@ -1,6 +1,7 @@
 import {
   computed,
   onMounted,
+  ref,
   toValue,
   useId,
   watch,
@@ -30,6 +31,7 @@ export interface UseDialogReturn {
   titleId: string;
   descriptionId: string;
   close: () => void;
+  onExitComplete: () => void;
 }
 
 const isOnScrollbar = ({ target, clientX, clientY }: PointerEvent): boolean => {
@@ -60,9 +62,20 @@ export function useDialog(options: UseDialogOptions): UseDialogReturn {
     close();
   };
 
+  const isScrollLocked = ref(isOpen.value);
+
+  const onExitComplete = () => {
+    isScrollLocked.value = isOpen.value;
+  };
+
   const syncLayer = (open: boolean) => {
-    if (open) layer.open();
-    else layer.close();
+    if (!open) {
+      layer.close();
+      return;
+    }
+
+    isScrollLocked.value = true;
+    layer.open();
   };
 
   onMounted(() => {
@@ -71,7 +84,7 @@ export function useDialog(options: UseDialogOptions): UseDialogReturn {
 
   watch(isOpen, syncLayer);
 
-  useScrollLock(isOpen);
+  useScrollLock(isScrollLocked);
 
   useFocusScope(options.content, {
     enabled: isOpen,
@@ -104,5 +117,6 @@ export function useDialog(options: UseDialogOptions): UseDialogReturn {
     titleId,
     descriptionId,
     close,
+    onExitComplete,
   };
 }

@@ -1,7 +1,7 @@
 <template>
   <client-only>
     <teleport to="body">
-      <animate-presence>
+      <animate-presence @exit-complete="onExitComplete">
         <motion.div
           v-if="isOpen"
           class="fixed inset-0"
@@ -13,19 +13,19 @@
           animate="open"
           exit="closed"
           :variants="ROOT_VARIANTS"
-          :transition="TRANSITION"
+          :transition="transition"
         >
           <motion.div
             :class="modalOverlayStyles(props.overlayClass)"
             aria-hidden="true"
             :variants="OVERLAY_VARIANTS"
-            :transition="FADE_TRANSITION"
+            :transition="fadeTransition"
           />
           <div class="absolute inset-0 overflow-y-auto">
             <motion.div
               :class="modalViewportStyles()"
               :variants="VIEWPORT_VARIANTS"
-              :transition="FADE_TRANSITION"
+              :transition="fadeTransition"
             >
               <div
                 ref="panel"
@@ -85,6 +85,7 @@
     useForwardedAttrs,
     useGpuAcceleration,
     useMessages,
+    useShouldReduceMotion,
   } from "~/composables";
   import { MtIcon } from "../Icon";
   import { MODAL_MESSAGES } from "./Modal.messages";
@@ -131,10 +132,6 @@
     closed: { scale: 0.95, opacity: 0 },
   };
 
-  const TRANSITION = { duration: 0.15, ease: "easeInOut" } as const;
-
-  const FADE_TRANSITION = { ...TRANSITION, repeatType: "mirror" } as const;
-
   const { rootClass, rootStyle, attrs } = useForwardedAttrs();
 
   const t = useMessages("modal", MODAL_MESSAGES, () => ({
@@ -143,7 +140,15 @@
 
   const panelRef = useTemplateRef<HTMLElement>("panel");
 
-  const { layerId, zIndex, isOpen, titleId, descriptionId, close } = useDialog({
+  const {
+    layerId,
+    zIndex,
+    isOpen,
+    titleId,
+    descriptionId,
+    close,
+    onExitComplete,
+  } = useDialog({
     open,
     content: panelRef,
     dismissible: () => !props.persistent && !props.loading,
@@ -151,6 +156,18 @@
   });
 
   useGpuAcceleration();
+
+  const shouldReduceMotion = useShouldReduceMotion();
+
+  const transition = computed(() => ({
+    duration: shouldReduceMotion.value ? 0 : 0.15,
+    ease: "easeInOut" as const,
+  }));
+
+  const fadeTransition = computed(() => ({
+    ...transition.value,
+    repeatType: "mirror" as const,
+  }));
 
   const hasTitle = computed(() => Boolean(props.title || slots.title));
 
