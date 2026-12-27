@@ -12,7 +12,7 @@ import {
 import { useDismissableLayer } from "./useDismissableLayer";
 import { useFocusScope } from "./useFocusScope";
 import { getOverlaysAbove, hasOpenOverlayAbove } from "./useNestedOverlays";
-import { useModalLayer } from "./useOverlayLayer";
+import { OVERLAY_ATTR, useModalLayer } from "./useOverlayLayer";
 import { useScrollLock } from "./useScrollLock";
 
 type MaybeElement = HTMLElement | null | undefined;
@@ -36,13 +36,29 @@ export interface UseDialogReturn {
 
 const isOnScrollbar = ({ target, clientX, clientY }: PointerEvent): boolean => {
   if (!(target instanceof HTMLElement)) return false;
-  if (target.scrollHeight <= target.clientHeight) return false;
+
+  const isScrollable =
+    target.scrollHeight > target.clientHeight ||
+    target.scrollWidth > target.clientWidth;
+
+  if (!isScrollable) return false;
 
   const rect = target.getBoundingClientRect();
   const x = clientX - rect.left - target.clientLeft;
   const y = clientY - rect.top - target.clientTop;
 
   return x < 0 || y < 0 || x >= target.clientWidth || y >= target.clientHeight;
+};
+
+const markClosed = (content: HTMLElement) => {
+  const overlay = content.closest<HTMLElement>(`[${OVERLAY_ATTR}]`);
+
+  content.dataset.state = "closed";
+
+  if (!overlay) return;
+
+  overlay.dataset.state = "closed";
+  overlay.style.pointerEvents = "none";
 };
 
 export function useDialog(options: UseDialogOptions): UseDialogReturn {
@@ -71,6 +87,10 @@ export function useDialog(options: UseDialogOptions): UseDialogReturn {
   const syncLayer = (open: boolean) => {
     if (!open) {
       layer.close();
+
+      if (options.content.value) markClosed(options.content.value);
+      else isScrollLocked.value = false;
+
       return;
     }
 

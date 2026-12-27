@@ -10,13 +10,13 @@ export const drawerPositionerStyles = styles("absolute", {
 });
 
 export const drawerStyles = styles(
-  "relative flex flex-col gap-4 overflow-y-auto border-border bg-background p-6 text-foreground shadow-xl outline-none",
+  "relative flex flex-col overflow-hidden border-border bg-background text-foreground shadow-xl outline-none",
   {
     side: {
-      bottom: "max-h-[85vh] rounded-t-4 border-t pt-0",
-      top: "max-h-[85vh] rounded-b-4 border-b pb-0",
-      left: "h-full rounded-r-4 border-r pr-10",
-      right: "h-full rounded-l-4 border-l pl-10",
+      bottom: "max-h-[85vh] rounded-t-4 border-t",
+      top: "max-h-[85vh] rounded-b-4 border-b",
+      left: "h-full rounded-r-4 border-r pr-8",
+      right: "h-full rounded-l-4 border-l pl-8",
     },
   },
 );
@@ -25,10 +25,31 @@ export const drawerHandleStyles = styles(
   "flex shrink-0 cursor-grab touch-none select-none items-center justify-center active:cursor-grabbing",
   {
     side: {
-      bottom: "sticky top-0 z-10 h-8 w-full bg-background",
-      top: "sticky bottom-0 z-10 order-last h-8 w-full bg-background",
+      bottom: "h-8 w-full",
+      top: "order-last h-8 w-full",
       left: "absolute inset-y-0 right-0 w-8",
       right: "absolute inset-y-0 left-0 w-8",
+    },
+  },
+);
+
+export const drawerBodyStyles = styles("relative flex min-h-0 flex-col", {
+  side: {
+    bottom: "flex-auto",
+    top: "flex-auto",
+    left: "h-full",
+    right: "h-full",
+  },
+});
+
+export const drawerContentStyles = styles(
+  "flex min-h-0 flex-auto flex-col gap-4 overflow-y-auto p-6",
+  {
+    side: {
+      bottom: "pt-0",
+      top: "pb-0",
+      left: "pr-2",
+      right: "pl-2",
     },
   },
 );
@@ -59,5 +80,13 @@ export const drawerFooterStyles = styles(
 );
 
 export const drawerCloseStyles = styles(
-  "focus-ring absolute end-3 top-3 z-10 inline-flex size-7 cursor-pointer items-center justify-center rounded-1 text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground disabled:cursor-not-allowed disabled:opacity-50",
+  "focus-ring absolute end-3 z-10 inline-flex size-7 cursor-pointer items-center justify-center rounded-1 text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground disabled:cursor-not-allowed disabled:opacity-50",
+  {
+    side: {
+      bottom: "top-0",
+      top: "top-3",
+      left: "top-3",
+      right: "top-3",
+    },
+  },
 );

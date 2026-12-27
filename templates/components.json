@@ -123,6 +123,12 @@
       "composables": ["useConfig"]
     },
     {
+      "name": "ContextMenu",
+      "related-components": ["Menu"],
+      "packages": [],
+      "composables": ["useMenu", "useTriggerElement"]
+    },
+    {
       "name": "DatePicker",
       "related-components": ["Button", "Calendar", "Field", "Icon", "Label"],
       "packages": ["@internationalized/date", "motion-v"],
@@ -164,6 +170,12 @@
         "useGpuAcceleration",
         "useMessages"
       ]
+    },
+    {
+      "name": "DropdownMenu",
+      "related-components": ["Menu"],
+      "packages": [],
+      "composables": ["useMenu", "useTriggerElement"]
     },
     {
       "name": "Empty",
@@ -267,6 +279,32 @@
       "composables": ["useForwardedAttrs", "useMessages"]
     },
     {
+      "name": "Menu",
+      "related-components": ["Icon", "Kbd", "Link", "Separator"],
+      "packages": [],
+      "composables": [
+        "useConfig",
+        "useDismissableLayer",
+        "useFocusScope",
+        "useForwardedAttrs",
+        "useLocale",
+        "useMenu",
+        "usePosition",
+        "useTriggerElement"
+      ]
+    },
+    {
+      "name": "Menubar",
+      "related-components": ["Menu"],
+      "packages": [],
+      "composables": [
+        "useForwardedAttrs",
+        "useLocale",
+        "useMenu",
+        "useRovingFocus"
+      ]
+    },
+    {
       "name": "Modal",
       "related-components": ["Icon"],
       "packages": ["motion-v"],
@@ -283,6 +321,20 @@
       "related-components": ["Icon", "Label", "Field"],
       "packages": [],
       "composables": ["useFormField", "useForwardedAttrs", "useInputValidation"]
+    },
+    {
+      "name": "NavigationMenu",
+      "related-components": ["Icon", "Link"],
+      "packages": [],
+      "composables": [
+        "useConfig",
+        "useDismissableLayer",
+        "useFocusScope",
+        "useForwardedAttrs",
+        "useLocale",
+        "useMessages",
+        "usePosition"
+      ]
     },
     {
       "name": "NumberField",
