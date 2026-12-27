@@ -228,7 +228,7 @@ async function ensureTypeScriptInstalled() {
 
   console.log(chalk.blue("→ Installing typescript"));
   try {
-    await execa("npm", ["install", "-D", "typescript"], { stdio: "inherit" });
+    await execa("npm", ["install", "-D", "typescript@^6"], { stdio: "inherit" });
     console.log(chalk.green("✔ Installed typescript"));
   } catch (err) {
     console.error(chalk.red("✖ Failed to install typescript"));

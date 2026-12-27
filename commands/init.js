@@ -49,7 +49,7 @@ const devDependencies = [
   "vite-svg-loader",
   "tailwind-merge@^3",
   "@tailwindcss/vite",
-  "typescript",
+  "typescript@^6",
   "@types/node",
 ];
 
