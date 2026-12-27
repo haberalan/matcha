@@ -426,6 +426,12 @@
       "composables": ["useCalendar", "useForwardedAttrs", "useMessages"]
     },
     {
+      "name": "Resizable",
+      "related-components": ["Icon"],
+      "packages": [],
+      "composables": ["useForwardedAttrs", "useLocale", "useMessages"]
+    },
+    {
       "name": "Scale",
       "related-components": [],
       "packages": ["motion-v"],

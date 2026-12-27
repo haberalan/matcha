@@ -48,6 +48,7 @@ export * from "./Progress";
 export * from "./Radio";
 export * from "./RadioGroup";
 export * from "./RangeCalendar";
+export * from "./Resizable";
 export * from "./Scale";
 export * from "./ScrollArea";
 export * from "./SegmentedControl";
